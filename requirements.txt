@@ -1,0 +1,23 @@
+# =============================================================================
+# scripture-rag — dependencies (lean, so the venv rebuilds fast after resets)
+#   Restore after a wipe:  uv venv --clear && uv pip install -r requirements.txt
+# =============================================================================
+
+# ---- Core pipeline ----
+chromadb>=0.5.5           # local persistent vector store
+fastembed>=0.4.0          # LOCAL embeddings (bge/e5/mxbai/nomic, ONNX, no torch) — default
+google-genai>=1.0.0       # Gemini generation
+openai>=1.51.0            # optional: OpenAI embeddings/generation if you add a key
+# Optional local backend for ANY HuggingFace model (heavier — pulls torch):
+#   sentence-transformers>=3.1.0
+python-dotenv>=1.0.1
+tenacity>=9.0.0           # retry around API rate limits
+
+# ---- Serving + UI (later weeks) ----
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+streamlit>=1.38.0
+
+# ---- utils ----
+rich>=13.8.0
+tqdm>=4.66.0

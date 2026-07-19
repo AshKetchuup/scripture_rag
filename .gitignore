@@ -1,0 +1,42 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# ---- Virtual envs ----
+.venv/
+venv/
+env/
+
+# ---- Secrets / config ----
+# NEVER commit real keys. .env.example is the committed template.
+.env
+.env.*
+!.env.example
+
+# ---- Data / indexes (regenerable; keep large raw sources out of git) ----
+data/processed/
+# Uncomment if your raw corpus is large or license-restricted:
+# data/raw/
+
+# ---- Vector store persistence ----
+*.chroma/
+chroma/
+*.sqlite3
+
+# ---- Caches / tooling ----
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---- Eval run artifacts (keep the golden set, ignore run outputs) ----
+eval/runs/
+
+# ---- OS / editor ----
+.DS_Store
+.idea/
+.vscode/
