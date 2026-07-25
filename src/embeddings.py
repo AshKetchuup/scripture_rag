@@ -3,24 +3,27 @@ Bhagavad Gita RAG — end-to-end pipeline (load -> embed -> Chroma -> retrieve -
 
 Run:  python src/embeddings.py
 
-Embeddings are LOCAL by default (free, fast, no API, no rate limits). Generation
-uses a hosted LLM (Gemini by default). Set via .env:
+FULLY LOCAL by default: local embeddings (fastembed) + local generation (Ollama).
+No API keys, no rate limits. Configure via .env:
 
-  EMBEDDING_PROVIDER   = local | openai            (default: local)
+  EMBEDDING_PROVIDER   = local | ollama | openai   (default: local)
   LOCAL_EMBED_BACKEND  = fastembed | sentence-transformers | hashing  (default: fastembed)
   EMBEDDING_MODEL      = e.g. BAAI/bge-base-en-v1.5
-  LLM_PROVIDER         = gemini | openai            (default: gemini)
+  LLM_PROVIDER         = ollama | openai | gemini  (default: ollama)
+  LLM_MODEL            = e.g. llama3.1  (run `ollama pull llama3.1` first)
+  OLLAMA_BASE_URL      = http://localhost:11434/v1  (Ollama's OpenAI-compatible endpoint)
 
-Excellent local models (fastembed-supported): BAAI/bge-base-en-v1.5 (default),
-BAAI/bge-large-en-v1.5, mixedbread-ai/mxbai-embed-large-v1,
-nomic-ai/nomic-embed-text-v1.5. For ANY HuggingFace model, set
-LOCAL_EMBED_BACKEND=sentence-transformers (pip install sentence-transformers).
+Recommended fully-local stack (no keys, no rate limits):
+  EMBEDDING_PROVIDER=local  LOCAL_EMBED_BACKEND=fastembed  LLM_PROVIDER=ollama
 
-NOTE: fastembed / sentence-transformers download the model once from HuggingFace,
-so they need open internet. In a FIREWALLED / proxied container, use
-LOCAL_EMBED_BACKEND=hashing — an offline lexical embedding (no download) that lets
-load->embed->retrieve run anywhere. Generation still needs a reachable LLM API;
-main() degrades gracefully and just prints the retrieved sources if it's blocked.
+Ollama setup (once):  install from https://ollama.com  ->  `ollama pull llama3.1`
+Ollama speaks an OpenAI-compatible API, so generation reuses the openai SDK — no
+extra dependency. Ollama can also serve embeddings (EMBEDDING_PROVIDER=ollama,
+e.g. `ollama pull nomic-embed-text`), but fastembed is simpler for bulk.
+
+NOTE: fastembed / sentence-transformers download the model once from HuggingFace.
+In a FIREWALLED container use LOCAL_EMBED_BACKEND=hashing (offline, no download).
+main() degrades gracefully and prints retrieved sources if generation is unreachable.
 """
 
 import hashlib
@@ -63,28 +66,30 @@ DOCUMENT_METADATA_FIELDS = ["_id", "chapter", "verse"]
 # ---- providers ----
 EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", "local").lower()
 LOCAL_EMBED_BACKEND = os.getenv("LOCAL_EMBED_BACKEND", "fastembed").lower()
-CHAT_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").lower()
+CHAT_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
 
 DEFAULT_EMBEDDING_MODEL_BY_PROVIDER = {
     "local": "BAAI/bge-base-en-v1.5",
+    "ollama": "nomic-embed-text",
     "openai": "text-embedding-3-large",
 }
-DEFAULT_CHAT_MODEL_BY_PROVIDER = {"gemini": "gemini-2.0-flash", "openai": "gpt-4o"}
+DEFAULT_CHAT_MODEL_BY_PROVIDER = {"ollama": "llama3.1", "openai": "gpt-4o", "gemini": "gemini-2.0-flash"}
 
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL_BY_PROVIDER.get(
     EMBEDDING_PROVIDER, "BAAI/bge-base-en-v1.5"
 )
-CHAT_MODEL = os.getenv("LLM_MODEL") or DEFAULT_CHAT_MODEL_BY_PROVIDER.get(CHAT_PROVIDER, "gemini-2.0-flash")
+CHAT_MODEL = os.getenv("LLM_MODEL") or DEFAULT_CHAT_MODEL_BY_PROVIDER.get(CHAT_PROVIDER, "llama3.1")
 
 _embedding_dimensions_raw = os.getenv("EMBEDDING_DIMENSIONS", "").strip()
 EMBEDDING_DIMENSIONS: int | None = int(_embedding_dimensions_raw) if _embedding_dimensions_raw else None
 
-EMBEDDING_BATCH_SIZE_BY_PROVIDER = {"local": 256, "openai": 100}
+EMBEDDING_BATCH_SIZE_BY_PROVIDER = {"local": 256, "ollama": 64, "openai": 100}
 EMBEDDING_BATCH_SIZE = EMBEDDING_BATCH_SIZE_BY_PROVIDER.get(EMBEDDING_PROVIDER, 128)
 
 # Cap per-text length so hosted providers never exceed their input token limit
-# (OpenAI 8191 tok). Local models auto-truncate, so this is just a safety net.
-MAX_EMBED_CHARS_BY_PROVIDER = {"local": 20000, "openai": 24000}
+# (OpenAI 8191 tok; Ollama embed models often ~2-8k). Local models auto-truncate.
+MAX_EMBED_CHARS_BY_PROVIDER = {"local": 20000, "ollama": 8000, "openai": 24000}
 MAX_EMBED_CHARS = MAX_EMBED_CHARS_BY_PROVIDER.get(EMBEDDING_PROVIDER, 20000)
 
 # 'hashing' backend: offline lexical embedding (hashed token counts, L2-normed).
@@ -96,18 +101,28 @@ CHROMA_INSERT_BATCH_SIZE = 500
 RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "5"))
 
 GROUNDED_ANSWER_SYSTEM_PROMPT = (
-    "You answer questions about the Bhagavad Gita using ONLY the provided context "
-    "passages. Cite every claim as (chapter.verse, commentator). If the answer is not "
-    "in the context, say 'That is not in my sources.' Never invent verses or numbers."
+    "You are a knowledgeable guide to the Bhagavad Gita. Treat every question as being "
+    "about the Gita's teachings — the user need not name the text. Answer using the "
+    "provided commentary passages, and cite what you draw on as (chapter.verse, commentator).\n"
+    "Always give the most relevant, helpful answer you can from the passages. If they do "
+    "not directly address the question, use the closest related teaching and say it is "
+    "related rather than a direct answer — do not simply refuse. Only when the passages "
+    "are truly unrelated should you note the texts don't speak to it directly, and even "
+    "then offer the nearest relevant idea. Never invent verse numbers, quotes, or claims "
+    "not supported by the passages."
 )
 
 
 # ----------------------------------------------------------------------------
 # Clients / models (all lazy — importing this module needs no keys or downloads)
 # ----------------------------------------------------------------------------
-def openai_client():
+def openai_compatible_client(provider: str):
+    """OpenAI SDK client pointed at the right endpoint: OpenAI cloud or local Ollama."""
     from openai import OpenAI
 
+    if provider == "ollama":
+        # Ollama needs no real key; base URL is its OpenAI-compatible endpoint.
+        return OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
     return OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 
@@ -186,7 +201,7 @@ def load_documents() -> list[Document]:
 
 
 # ----------------------------------------------------------------------------
-# 2. Embed — local (fastembed / sentence-transformers / hashing) or OpenAI
+# 2. Embed — local (fastembed / sentence-transformers / hashing), Ollama, or OpenAI
 # ----------------------------------------------------------------------------
 def is_retryable_error(exc: Exception) -> bool:
     try:
@@ -232,12 +247,13 @@ def embed_texts(texts: list[str], model: str = EMBEDDING_MODEL) -> list[list[flo
             return [vector.tolist() for vector in vectors]
         return [vector.tolist() for vector in embedder.embed(texts)]
 
-    if EMBEDDING_PROVIDER == "openai":
-        kwargs = {"dimensions": EMBEDDING_DIMENSIONS} if EMBEDDING_DIMENSIONS else {}
-        response = openai_client().embeddings.create(model=model, input=texts, **kwargs)
+    if EMBEDDING_PROVIDER in ("ollama", "openai"):
+        # dimensions is an OpenAI-only param (Ollama ignores/rejects it)
+        kwargs = {"dimensions": EMBEDDING_DIMENSIONS} if (EMBEDDING_DIMENSIONS and EMBEDDING_PROVIDER == "openai") else {}
+        response = openai_compatible_client(EMBEDDING_PROVIDER).embeddings.create(model=model, input=texts, **kwargs)
         return [item.embedding for item in response.data]
 
-    raise ValueError(f"EMBEDDING_PROVIDER='{EMBEDDING_PROVIDER}' unsupported. Use 'local' or 'openai'.")
+    raise ValueError(f"EMBEDDING_PROVIDER='{EMBEDDING_PROVIDER}' unsupported. Use 'local', 'ollama', or 'openai'.")
 
 
 # ----------------------------------------------------------------------------
@@ -253,7 +269,8 @@ def index_documents(collection, documents: list[Document]) -> None:
         print(f"[index] Chroma already has {collection.count()} chunks — skipping embed/store.")
         return
 
-    print(f"[index] Embedding {len(documents)} chunks with '{EMBEDDING_MODEL}' ({EMBEDDING_PROVIDER}/{LOCAL_EMBED_BACKEND}) ...")
+    label = EMBEDDING_PROVIDER if EMBEDDING_PROVIDER != "local" else f"local/{LOCAL_EMBED_BACKEND}"
+    print(f"[index] Embedding {len(documents)} chunks with '{EMBEDDING_MODEL}' ({label}) ...")
     for start in range(0, len(documents), EMBEDDING_BATCH_SIZE):
         batch = documents[start : start + EMBEDDING_BATCH_SIZE]
         vectors = embed_texts([document.get_content() for document in batch])
@@ -288,7 +305,7 @@ def retrieve(collection, query: str, top_k: int = RETRIEVAL_TOP_K) -> list[dict]
 
 
 # ----------------------------------------------------------------------------
-# 5. Generate (grounded answer with citations) — Gemini or OpenAI
+# 5. Generate (grounded answer with citations) — Ollama / OpenAI / Gemini
 # ----------------------------------------------------------------------------
 def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> str:
     context = "\n\n".join(
@@ -306,7 +323,8 @@ def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> st
         )
         return response.text
 
-    response = openai_client().chat.completions.create(
+    # ollama + openai are both OpenAI-compatible chat endpoints
+    response = openai_compatible_client(CHAT_PROVIDER).chat.completions.create(
         model=model,
         temperature=0.2,
         messages=[
@@ -318,6 +336,8 @@ def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> st
 
 
 def require_generation_key() -> None:
+    if CHAT_PROVIDER == "ollama":
+        return  # local, no key needed
     if CHAT_PROVIDER == "gemini":
         if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
             raise RuntimeError("GEMINI_API_KEY not set (needed for generation). Add it to .env.")
@@ -332,7 +352,7 @@ def main() -> None:
     collection = get_chroma_collection()
     index_documents(collection, documents)
 
-    query = "What does the Gita say about doing your duty without attachment to the results?"
+    query = ("As a student how can I learn subjects quickly, how do I concentrate")
     hits = retrieve(collection, query)
 
     print("\n--- retrieved sources ---")
@@ -346,9 +366,9 @@ def main() -> None:
     try:
         require_generation_key()
         print(generate_answer(query, hits))
-    except Exception as exc:  # LLM API unreachable (e.g. firewalled) — retrieval already shown above
+    except Exception as exc:  # LLM unreachable (Ollama not running / firewalled) — retrieval already shown
         print(f"[generation skipped — {type(exc).__name__}: {str(exc)[:160]}]")
-        print("Retrieval works. Generation needs a reachable LLM API (run on an open network).")
+        print("Retrieval works. For generation: run Ollama (`ollama serve` + `ollama pull llama3.1`), or set a cloud provider.")
 
 
 if __name__ == "__main__":

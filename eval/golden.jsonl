@@ -1,0 +1,15 @@
+{"id": 1, "question": "How should one act toward the results of one's actions?", "expected_verse_ids": ["BG2.47"], "category": "thematic"}
+{"id": 2, "question": "How does Shankaracharya interpret verse 18.66?", "expected_verse_ids": ["BG18.66"], "category": "verse-ref"}
+{"id": 3, "question": "What does the Gita teach about surrender (sharanagati)?", "expected_verse_ids": ["BG18.66"], "category": "sanskrit-term"}
+{"id": 4, "question": "Is the soul destroyed when the body dies?", "expected_verse_ids": ["BG2.20"], "category": "thematic"}
+{"id": 5, "question": "The soul casting off worn-out bodies like old clothes", "expected_verse_ids": ["BG2.22"], "category": "thematic"}
+{"id": 6, "question": "What are the three gunas, the modes of material nature?", "expected_verse_ids": ["BG14.5"], "category": "thematic"}
+{"id": 7, "question": "How is the person of steady wisdom (sthitaprajna) described?", "expected_verse_ids": ["BG2.55"], "category": "sanskrit-term"}
+{"id": 8, "question": "Is it better to do one's own duty imperfectly than another's well?", "expected_verse_ids": ["BG18.47"], "category": "thematic"}
+{"id": 9, "question": "What simple offering does Krishna accept from a devotee?", "expected_verse_ids": ["BG9.26"], "category": "thematic"}
+{"id": 10, "question": "What does Ramanuja emphasize in his commentary on 2.47?", "expected_verse_ids": ["BG2.47"], "category": "commentator-filter"}
+{"id": 11, "question": "What does chapter 4 verse 7 say about the divine descending in every age?", "expected_verse_ids": ["BG4.7"], "category": "verse-ref"}
+{"id": 12, "question": "What does Yoga mean and what are the symptoms of doing Yoga?", "expected_verse_ids": ["BG2.48"], "category": "sanskrit-term"}
+{"id": 13, "question": "What does the Gita teach about the divine?", "expected_verse_ids": ["BG18.66"], "category": "sanskrit-term"}
+
+

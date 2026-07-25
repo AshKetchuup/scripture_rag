@@ -16,7 +16,7 @@ import embeddings as rag  # noqa: E402
 
 def main() -> None:
     question = " ".join(sys.argv[1:]).strip() or (
-        "What does the Gita say about doing your duty without attachment to the results?"
+        "How do you tackle depression according vedic dharma"
     )
 
     documents = rag.load_documents()
