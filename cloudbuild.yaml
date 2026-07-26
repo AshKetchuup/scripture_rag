@@ -40,7 +40,7 @@ steps:
           echo "Run 'python src/embeddings.py' locally, then resubmit."
           exit 1
         fi
-        echo "index present: $(du -sh data/processed/chroma | cut -f1)"
+        echo "index present: $$(du -sh data/processed/chroma | cut -f1)"
 
   # --- images (independent, so Cloud Build runs them concurrently) ----------
   - id: build-api
@@ -110,7 +110,9 @@ steps:
       - -c
       - |
         set -e
-        API_URL=$(gcloud run services describe ${_API_SERVICE} \
+        # $$ escapes the $ so Cloud Build passes it to the shell instead of trying
+        # to resolve it as a build substitution.
+        API_URL=$$(gcloud run services describe ${_API_SERVICE} \
           --region=${_REGION} --format='value(status.url)')
         echo "pointing ${_WEB_SERVICE} at $$API_URL"
         gcloud run deploy ${_WEB_SERVICE} \
@@ -135,9 +137,9 @@ steps:
       - -c
       - |
         set -e
-        API_URL=$(gcloud run services describe ${_API_SERVICE} \
+        API_URL=$$(gcloud run services describe ${_API_SERVICE} \
           --region=${_REGION} --format='value(status.url)')
-        WEB_URL=$(gcloud run services describe ${_WEB_SERVICE} \
+        WEB_URL=$$(gcloud run services describe ${_WEB_SERVICE} \
           --region=${_REGION} --format='value(status.url)')
         echo "api: $$API_URL"
         echo "web: $$WEB_URL"
