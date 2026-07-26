@@ -47,13 +47,59 @@ python scripts/ask.py "How should I act toward results?"  # ask your own
 # b) API  (interactive docs at http://localhost:8000/docs)
 uvicorn app.api:app --reload --port 8000
 
-# c) UI
+# c) Web app — the real front end (see below)
+cd web && npm install && npm run dev
+
+# d) Streamlit  (throwaway debug UI)
 streamlit run app/ui.py
 ```
 
 **First run** downloads the embedding model once (~a minute) and embeds all
 ~3,576 chunks into `data/processed/chroma`. Every run after is instant (the
 index is reused).
+
+---
+
+## The web app (`web/`)
+
+A Next.js + TypeScript front end: a six-stage path through the Gītā, and **Jñāna**,
+a chat that streams grounded answers token by token and shows the passages each
+answer rests on.
+
+```bash
+# terminal 1 — backend
+uvicorn app.api:app --reload --port 8000
+
+# terminal 2 — front end  ->  http://localhost:3000
+cd web
+npm install
+npm run dev
+```
+
+Needs Node 18.18+ (20 LTS recommended). Nothing else to configure: the browser
+talks to same-origin `/api/*`, which Next rewrites to `http://127.0.0.1:8000`.
+Point it elsewhere with `BACKEND_URL` (see `web/.env.example`); if you instead
+call the backend directly from the browser, add your origin to `CORS_ORIGINS`.
+
+The first request builds the Chroma index, so the very first answer is slow and
+every one after is not. Without a generation key you still get retrieval — the
+chat shows the retrieved verses and reports the missing key inline.
+
+### How the streaming works
+
+`POST /chat/stream` takes the whole conversation and replies with Server-Sent
+Events, sources first so citations render while the answer is still arriving:
+
+```
+event: sources   data: [{id, chapter, verse, commentator, distance, text}, ...]
+event: token     data: {"text": "..."}
+event: error     data: {"message": "..."}
+event: done      data: {}
+```
+
+`app/chat.py` uses the richest pipeline available: `retrieval.retrieve` (hybrid)
+and `embeddings.generate_chat_answer_stream` (multi-turn) when they exist, and
+otherwise dense retrieval plus a single-turn streaming fallback.
 
 ---
 
@@ -73,7 +119,9 @@ index is reused).
 src/embeddings.py   the pipeline (load, embed, index, retrieve, generate)
 scripts/ask.py      CLI
 app/api.py          FastAPI service (/ask, /health)
-app/ui.py           Streamlit UI
+app/chat.py         SSE streaming chat endpoint (/chat/stream)
+app/ui.py           Streamlit UI (debug only)
+web/                Next.js + TypeScript front end (the path + Jñāna chat)
 data/raw/           the Gita verse JSONs (source corpus)
 data/processed/     Chroma index (generated; gitignored)
 eval/               Week 2: golden set + metrics (to build next)
