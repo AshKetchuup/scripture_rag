@@ -22,8 +22,8 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 
-# --- the raw corpus only builds the index; the image ships the built index ---
-data/raw/
+# --- generated locally; the image builds its own index from data/raw ---
+data/processed/
 
 # --- local eval output, not needed at runtime ---
 eval/runs/

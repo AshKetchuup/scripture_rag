@@ -1,182 +1,102 @@
-# Deploying to Google Cloud Run
+# Deploying with Railway and Vercel
 
-Two services: the FastAPI backend (`Dockerfile`) and the Next.js frontend
-(`web/Dockerfile`). The frontend proxies same-origin `/api/*` to the backend via
-`BACKEND_URL`, so the browser never sees the backend origin and there is no CORS
-preflight in the normal path.
+The backend is a Railway service built from the root `Dockerfile`. The frontend is a
+Vercel project rooted at `web/`. The frontend proxies same-origin `/api/*` requests
+to the Railway backend using `BACKEND_URL`, so users only need the Vercel URL.
 
 ```
-browser ──► scripture-rag-web (Next.js)  ──rewrite──►  scripture-rag-api (FastAPI)
-                                                              │
-                                                              ├─ Chroma index (baked into image)
-                                                              ├─ bge ONNX weights (baked in)
-                                                              └─ Gemini (Secret Manager)
+browser ──► Vercel (Next.js) ──► Railway (FastAPI)
+                                      ├─ Chroma index baked into image
+                                      ├─ BGE ONNX weights baked into image
+                                      └─ Gemini API
 ```
 
----
+The backend image builds its own Chroma index from the tracked `data/raw/` corpus.
+The generated index is not committed and no separate Chroma database or volume is
+required. The final image contains only the completed index, model weights, and
+runtime application files.
 
-## 0. Build the index first
+## 1. Railway backend
 
-The backend image **bakes a prebuilt Chroma index**; it never builds one at runtime.
+1. Create a Railway project and choose **Deploy from GitHub repo**.
+2. Select this repository and keep its root directory at the repository root, where
+   `Dockerfile` and `railway.json` live.
+3. Railway uses the Dockerfile and waits up to five minutes for `/health` to return
+   success before routing traffic to a deployment.
+4. Add these Railway service variables:
 
-```bash
-python src/embeddings.py          # writes data/processed/chroma (~49 MB)
-```
+   | Variable | Value |
+   |---|---|
+   | `GEMINI_API_KEY` | Your Gemini API key, stored only in Railway |
+   | `LLM_PROVIDER` | `gemini` |
+   | `LLM_MODEL` | `gemini-flash-lite-latest` |
+   | `RETRIEVAL_TOP_K` | `8` |
+   | `RATE_LIMIT_REQUESTS` | `20` |
 
-`data/processed/` is in `.gitignore`, so it is not in the repo — but it *is* uploaded
-to Cloud Build, because `.gcloudignore` deliberately does not exclude it. (When a
-`.gcloudignore` exists, gcloud uses it *instead of* `.gitignore`. That is what makes
-this work.) `cloudbuild.yaml` fails fast with a clear message if the index is absent.
+   `APP_ENV=production` is already set by the image. Do not add a `.env` file to
+   Railway or GitHub.
+5. Allocate at least 2 GB RAM for the backend. Chroma, the ONNX embedding model,
+   and BM25 are all resident in the process.
+6. In Railway networking, generate a public domain for the backend and copy its
+   HTTPS URL. This is the value Vercel needs for `BACKEND_URL`.
 
----
+The first build downloads the embedding model and creates 3,576 Chroma chunks.
+Later builds reuse Docker layers when dependency and corpus layers are unchanged.
 
-## 1. One-time project setup
+## 2. Vercel frontend
 
-```bash
-export PROJECT_ID=your-project-id
-export REGION=europe-west2          # match the _REGION substitution in cloudbuild.yaml
+1. Import the same GitHub repository into Vercel.
+2. Set **Root Directory** to `web`.
+3. Set `BACKEND_URL` for both Production and Preview environments to the Railway
+   backend HTTPS URL, without a trailing slash.
+4. Deploy. Vercel detects the Next.js application and runs the locked build.
 
-gcloud config set project "$PROJECT_ID"
+Visit the Vercel production URL, not the Railway API URL. Vercel routes `/api/*`
+to Railway, including the streaming chat endpoint.
 
-gcloud services enable \
-  run.googleapis.com \
-  cloudbuild.googleapis.com \
-  artifactregistry.googleapis.com \
-  secretmanager.googleapis.com
+## 3. Continuous deployment
 
-gcloud artifacts repositories create scripture-rag \
-  --repository-format=docker \
-  --location="$REGION" \
-  --description="Gita RAG images"
-```
+Both platforms deploy when changes reach the connected GitHub branch, normally
+`master`:
 
-### Store the Gemini key
+- Railway rebuilds the backend image and its baked index.
+- Vercel builds and deploys `web/`.
 
-Never bake it into an image or a `.env`.
+The backend must finish before changing `BACKEND_URL` to a newly generated Railway
+domain. If the domain remains unchanged, later deployments need no Vercel variable
+change.
 
-```bash
-printf '%s' "$GEMINI_API_KEY" | \
-  gcloud secrets create GEMINI_API_KEY --data-file=-
+## 4. Verify a deployment
 
-# rotating later:
-# printf '%s' "$NEW_KEY" | gcloud secrets versions add GEMINI_API_KEY --data-file=-
-```
-
-Grant the Cloud Run runtime service account read access:
-
-```bash
-PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
-gcloud secrets add-iam-policy-binding GEMINI_API_KEY \
-  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
-  --role=roles/secretmanager.secretAccessor
-```
-
-Cloud Build also needs permission to deploy to Cloud Run and to act as that account:
-
-```bash
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com" \
-  --role=roles/run.admin
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com" \
-  --role=roles/iam.serviceAccountUser
-```
-
----
-
-## 2. Deploy
-
-```bash
-gcloud builds submit --config cloudbuild.yaml \
-  --substitutions=_TAG="$(git rev-parse --short HEAD)"
-```
-
-`_TAG` defaults to `latest`. It exists because `SHORT_SHA` is only set for
-repo-triggered builds — submitting a local directory would leave it empty and tag the
-images `api:`.
-
-That builds both images, pushes them to Artifact Registry, deploys the API, deploys
-the web app pointed at the API's URL, and finishes with a smoke test asserting
-`/health` reports `"ready": true`.
-
-Get the URLs:
-
-```bash
-gcloud run services describe scripture-rag-web --region "$REGION" --format='value(status.url)'
-gcloud run services describe scripture-rag-api --region "$REGION" --format='value(status.url)'
-```
-
----
-
-## 3. Why the runtime settings are what they are
-
-| setting | value | reason |
-|---|---|---|
-| `--min-instances` (api) | 1 | Cold start is ~10s — 5.9s loading ONNX weights, 1.7s building BM25. A visitor reads that as broken. |
-| `--workers` (uvicorn) | 1 | The BM25 index is per-process and in memory. N workers = N× RAM and N× build time for no throughput gain. Scale with replicas. |
-| `--memory` (api) | 2Gi | Chroma + ONNX runtime + the BM25 corpus held in RAM. |
-| `--concurrency` (api) | 8 | Requests are dominated by waiting on Gemini, so one instance can hold several. |
-| `--timeout` | 300 | `/chat/stream` is a long-lived SSE response. |
-| `--max-instances` (api) | 2 | Bounds worst-case Gemini spend, since the rate limiter is per-process. |
-
-### Cost
-
-Roughly **$10–20/month** for one always-warm 1 vCPU / 2 GiB instance, plus Gemini
-usage. Setting `--min-instances=0` makes it nearly free but reintroduces the 10s
-cold start on the first request after idle.
-
----
-
-## 4. Local verification before you spend anything
-
-```bash
-# backend
-docker build -t scripture-rag-api .
-docker run --rm -p 8080:8080 -e GEMINI_API_KEY="$GEMINI_API_KEY" scripture-rag-api
-curl -s localhost:8080/health          # expect {"status":"ok","ready":true,"chunks":3576,...}
-
-# frontend, pointed at it
-docker build -t scripture-rag-web ./web
-docker run --rm -p 3000:3000 -e BACKEND_URL=http://host.docker.internal:8080 scripture-rag-web
-open http://localhost:3000
-```
-
-Two things to watch on the first backend build: that the model prefetch really runs
-(look for `[prefetch] ok — 768 dims`), and that Linux wheels resolve for `chromadb`
-and `onnxruntime` on `python:3.11-slim`. If a wheel is missing, change the base image
-to `python:3.10-slim` to match local.
-
----
+- Railway logs should show `[prefetch] ok` and `[index] verified 3576 chunks` while
+  building, then a successful `/health` check.
+- Open the Railway `/health` endpoint. It should report `"ready": true` and 3,576
+  chunks after startup.
+- Open the Vercel URL and ask a question. The answer and source cards should render.
 
 ## 5. Configuration reference
 
-Backend env vars (set via `--set-env-vars`, secrets via `--set-secrets`):
-
-| var | default | notes |
+| Backend variable | Default in image | Notes |
 |---|---|---|
-| `APP_ENV` | `production` in the image | Makes injected env vars beat any `.env`. Do not unset. |
-| `LLM_PROVIDER` | `gemini` in `cloudbuild.yaml` | Selects the provider that uses the injected Gemini key. |
-| `LLM_MODEL` | `gemini-flash-lite-latest` in `cloudbuild.yaml` | Gemini model used for generation. |
-| `GEMINI_API_KEY` | — | From Secret Manager. |
-| `RETRIEVAL_TOP_K` | 8 | Passages per answer. 20 makes prompts long and answers unfocused. |
-| `RATE_LIMIT_REQUESTS` | 20 | Per IP per window; `0` disables. |
-| `RATE_LIMIT_WINDOW_SECONDS` | 60 | |
-| `MODEL_CACHE_DIR` | `/opt/models` in the image | Where the baked ONNX weights live. |
-| `CORS_ORIGINS` | localhost:3000 | Only needed if a browser calls the API directly rather than through the proxy. |
-| `EMBEDDING_BATCH_SIZE` | 256 (local provider) | Index-build only. 256 peaks at ~8 GB RSS; use 32 (~2.3 GB, no slower) on a small runner. |
+| `APP_ENV` | `production` | Keeps injected platform variables ahead of any local dotenv file. |
+| `GEMINI_API_KEY` | — | Required Railway secret; never commit it. |
+| `LLM_PROVIDER` | `gemini` | Keep aligned with the Gemini key. |
+| `LLM_MODEL` | `gemini-flash-lite-latest` | Generation model. |
+| `RETRIEVAL_TOP_K` | `5` | Railway deployment uses `8` for a broader answer context. |
+| `RATE_LIMIT_REQUESTS` | `20` | Per-process, per-IP limit per minute; `0` disables it. |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window in seconds. |
+| `CORS_ORIGINS` | local frontend origins | Unneeded for normal Vercel proxy traffic. |
 
-Frontend: `BACKEND_URL` only, read at server start.
+The Vercel frontend requires `BACKEND_URL` only. It is evaluated by Next.js when
+building the rewrite configuration, so add it before the first deployment and to
+both Production and Preview environments.
 
----
+## 6. Before making it public
 
-## 6. CI
-
-`.github/workflows/ci.yml` runs on every push: it builds (and caches) the index,
-runs the retrieval eval, and **fails the build if recall@5 or MRR drops below the
-floor** in `scripts/eval_gate.py`. Current numbers are recall@5 0.385 / MRR 0.368
-against floors of 0.34 / 0.32.
-
-Raise the floors as retrieval improves — a gate that never moves stops being a gate.
-
-The workflow does not deploy. Wire `gcloud builds submit` into a deploy job behind
-Workload Identity Federation once you are happy running it by hand.
+- Resolve the current high-severity frontend dependency advisories before exposing
+the Vercel URL broadly. Do not use `npm audit fix --force`, which proposes an
+incompatible Next.js downgrade.
+- Decide whether your corpus license permits public redistribution of each included
+commentary, especially the Prabhupada material.
+- Keep the Railway backend domain available only for Vercel if possible; direct API
+access consumes Gemini quota even with the included per-process rate limiter.

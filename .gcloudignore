@@ -21,9 +21,6 @@ venv/
 web/node_modules/
 web/.next/
 
-# raw corpus: input to the index build, not to the image
-data/raw/
-
 # local caches and outputs
 __pycache__/
 *.py[cod]
