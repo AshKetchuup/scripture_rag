@@ -1,15 +1,17 @@
 """Fail the build if retrieval quality regressed.
 
     python eval/run.py --method hybrid --k 5 --label ci
-    python scripts/eval_gate.py --min-recall 0.34 --min-mrr 0.32
+    python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
 
 Reads the row eval/run.py just appended to eval/results.csv and compares it against
 floors. Deliberately a SEPARATE script: eval/run.py measures, this decides, so the
 threshold is a deployment policy rather than something baked into the harness.
 
-Floors sit a little under the current numbers (recall@5 0.385, MRR 0.368) so normal
-run-to-run drift does not block a deploy, but a real regression does. Raise them as
-retrieval improves — a gate that never moves stops being a gate.
+Floors sit a little under the current numbers (recall@5 0.442, MRR 0.440 on golden
+set v2) so normal run-to-run drift does not block a deploy, but a real regression
+does. Raise them as retrieval improves — a gate that never moves stops being a gate.
+Floors are only comparable within one version of eval/golden.jsonl: re-annotating the
+gold moves the numbers without touching the retriever, so re-baseline them together.
 """
 
 from __future__ import annotations
@@ -32,8 +34,8 @@ def latest_row(path: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--min-recall", type=float, default=0.34)
-    parser.add_argument("--min-mrr", type=float, default=0.32)
+    parser.add_argument("--min-recall", type=float, default=0.39)
+    parser.add_argument("--min-mrr", type=float, default=0.38)
     parser.add_argument("--results", type=Path, default=RESULTS_PATH)
     args = parser.parse_args()
 
