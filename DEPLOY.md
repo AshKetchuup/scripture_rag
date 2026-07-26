@@ -93,9 +93,8 @@ both Production and Preview environments.
 
 ## 6. Before making it public
 
-- Resolve the current high-severity frontend dependency advisories before exposing
-the Vercel URL broadly. Do not use `npm audit fix --force`, which proposes an
-incompatible Next.js downgrade.
+- Run `npm audit --omit=dev` before public releases. The committed dependency
+  overrides pin Next.js's vulnerable nested packages to patched versions.
 - Decide whether your corpus license permits public redistribution of each included
 commentary, especially the Prabhupada material.
 - Keep the Railway backend domain available only for Vercel if possible; direct API
