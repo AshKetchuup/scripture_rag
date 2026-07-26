@@ -1,0 +1,35 @@
+# What `gcloud builds submit` uploads as build context.
+#
+# NOTE: data/processed/chroma is deliberately NOT ignored — the backend image bakes
+# the prebuilt index, so it must reach Cloud Build. data/raw is excluded because only
+# the index-build step needs it, and that runs on your machine.
+
+.git/
+.gitignore
+
+# secrets — injected by Secret Manager at deploy time
+.env
+.env.*
+!.env.example
+
+# virtualenvs (Linux images build their own)
+.venv/
+.venv-win/
+venv/
+
+# node modules are reinstalled from the lockfile inside web/Dockerfile
+web/node_modules/
+web/.next/
+
+# raw corpus: input to the index build, not to the image
+data/raw/
+
+# local caches and outputs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+eval/runs/
+docs/
+*_tmp.py
+scripts/_build_index_tmp.py

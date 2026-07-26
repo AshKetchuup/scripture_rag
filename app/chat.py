@@ -21,7 +21,7 @@ instead of a terminal loop.
 import asyncio
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import Any, Literal
 
 import embeddings as rag
@@ -65,23 +65,27 @@ def retrieve_hits(
     history: Sequence[Message],
     commentator_count: int | None = None,
 ) -> list[dict]:
-    """Retrieve with the best retriever available, passing history when supported."""
+    """Hybrid retrieval for one turn, with conversation history folded in.
+
+    Mirrors the REPL: `conversational_query` decides whether history belongs in the
+    embedded text, and `filter_context` supplies only prior USER turns for verse
+    filter inheritance.
+    """
     pool_size = max(top_k, commentator_count * 8, 20) if commentator_count else top_k
     turns = [{"role": message.role, "content": message.content} for message in history]
 
-    if _retrieval is not None and hasattr(_retrieval, "retrieve"):
-        retrieval_query = _retrieval.conversational_query(turns, query)
-        context = _retrieval.filter_context(turns)
-        hits = _retrieval.retrieve(
-            collection,
-            retrieval_query,
-            pool_size,
-            question=query,
-            context=context,
-        )
-    else:
-        hits = rag.retrieve(collection, query, pool_size)
-
+    # method="hybrid" explicitly, matching scripts/parajnana.py: a stray
+    # RETRIEVAL_METHOD in the deployment environment must not be able to downgrade
+    # the served retriever to dense, or select the still-stubbed graph backend.
+    retrieval_query = retrieval.conversational_query(turns, query)
+    hits = retrieval.retrieve(
+        collection,
+        retrieval_query,
+        pool_size,
+        method="hybrid",
+        question=query,
+        context=retrieval.filter_context(turns),
+    )
     return select_commentator_views(hits, commentator_count) if commentator_count else hits
 
 
