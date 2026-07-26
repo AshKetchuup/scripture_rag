@@ -46,6 +46,7 @@ jobs:
         env:
           MODEL_CACHE_DIR: .cache/models
           LLM_PROVIDER: none          # index build must never call an LLM
+          EMBEDDING_BATCH_SIZE: 32    # the 256 default peaks at ~8 GB and OOM-kills the runner
         run: python src/embeddings.py
 
       - name: Compile check

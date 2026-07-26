@@ -161,6 +161,7 @@ Backend env vars (set via `--set-env-vars`, secrets via `--set-secrets`):
 | `RATE_LIMIT_WINDOW_SECONDS` | 60 | |
 | `MODEL_CACHE_DIR` | `/opt/models` in the image | Where the baked ONNX weights live. |
 | `CORS_ORIGINS` | localhost:3000 | Only needed if a browser calls the API directly rather than through the proxy. |
+| `EMBEDDING_BATCH_SIZE` | 256 (local provider) | Index-build only. 256 peaks at ~8 GB RSS; use 32 (~2.3 GB, no slower) on a small runner. |
 
 Frontend: `BACKEND_URL` only, read at server start.
 

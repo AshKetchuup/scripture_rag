@@ -121,8 +121,16 @@ QUERY_INSTRUCTION = os.getenv("QUERY_INSTRUCTION", default_query_instruction(EMB
 _embedding_dimensions_raw = os.getenv("EMBEDDING_DIMENSIONS", "").strip()
 EMBEDDING_DIMENSIONS: int | None = int(_embedding_dimensions_raw) if _embedding_dimensions_raw else None
 
+# A local batch of 256 peaks at ~8 GB RSS (attention is quadratic in the padded
+# batch length), which OOM-kills small CI runners; 32 peaks at ~2.3 GB and is no
+# slower. Override on memory-constrained machines.
 EMBEDDING_BATCH_SIZE_BY_PROVIDER = {"local": 256, "ollama": 64, "openai": 100}
-EMBEDDING_BATCH_SIZE = EMBEDDING_BATCH_SIZE_BY_PROVIDER.get(EMBEDDING_PROVIDER, 128)
+_embedding_batch_size_raw = os.getenv("EMBEDDING_BATCH_SIZE", "").strip()
+EMBEDDING_BATCH_SIZE = (
+    int(_embedding_batch_size_raw)
+    if _embedding_batch_size_raw
+    else EMBEDDING_BATCH_SIZE_BY_PROVIDER.get(EMBEDDING_PROVIDER, 128)
+)
 
 # Cap per-text length so hosted providers never exceed their input token limit
 # (OpenAI 8191 tok; Ollama embed models often ~2-8k). Local models auto-truncate.
