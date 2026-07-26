@@ -14,7 +14,6 @@ since it's persisted to disk).
 """
 
 import os
-import math
 import sys
 from pathlib import Path
 
@@ -23,7 +22,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import embeddings as rag  # noqa: E402
 from chat import clean_distance, make_router, retrieve_hits  # noqa: E402
-import retrieval  # noqa: E402
 from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel  # noqa: E402

@@ -5,7 +5,7 @@ Streaming chat endpoint for the Gita RAG (Server-Sent Events).
 
 The response is an SSE stream of newline-delimited events:
 
-    event: sources   data: [{id, commentator, distance, text}, ...]
+    event: sources   data: [{id, chapter, verse, commentator, distance, text}, ...]
     event: token     data: {"text": "..."}
     event: error     data: {"message": "..."}
     event: done      data: {}
@@ -13,27 +13,22 @@ The response is an SSE stream of newline-delimited events:
 `sources` always arrives first so the UI can render citations while the answer
 is still being generated.
 
-This module adapts to whatever the pipeline exposes: it prefers the richer
-`retrieval.retrieve` / `embeddings.generate_chat_answer_stream` when they are
-importable, and otherwise falls back to the dense retrieval and non-streaming
-generation in `embeddings`.
+This is the web equivalent of `scripts/parajnana.py`: same conversational
+retrieval and same multi-turn streaming generator, driven by a request body
+instead of a terminal loop.
 """
 
 import asyncio
 import json
 import math
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from typing import Any, Literal
 
 import embeddings as rag
+import retrieval
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-
-try:  # richer hybrid retrieval (BM25 + RRF + metadata filters), if present
-    import retrieval as _retrieval
-except ImportError:  # pragma: no cover - depends on the checked-out pipeline
-    _retrieval = None
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -185,7 +180,8 @@ def make_router(get_collection) -> APIRouter:
                     )
                     queue.put_nowait(sse("sources", serialise_sources(hits)))
                     rag.require_generation_key()
-                    for token in generate_tokens(request.messages, hits):
+                    history = as_turns(request.messages[:-1])
+                    for token in rag.generate_chat_answer_stream(history, question, hits):
                         queue.put_nowait(sse("token", {"text": token}))
                 except Exception as exc:  # surfaced to the UI instead of a dead stream
                     queue.put_nowait(sse("error", {"message": f"{type(exc).__name__}: {exc}"}))

@@ -97,9 +97,10 @@ event: error     data: {"message": "..."}
 event: done      data: {}
 ```
 
-`app/chat.py` uses the richest pipeline available: `retrieval.retrieve` (hybrid)
-and `embeddings.generate_chat_answer_stream` (multi-turn) when they exist, and
-otherwise dense retrieval plus a single-turn streaming fallback.
+`app/chat.py` is the web equivalent of `scripts/parajnana.py` — same conversational
+retrieval (`retrieval.conversational_query` + `filter_context`, so "and what about
+that verse in Ramanuja?" resolves against the previous turn) and the same
+`embeddings.generate_chat_answer_stream` generator.
 
 ---
 
