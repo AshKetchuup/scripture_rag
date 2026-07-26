@@ -46,17 +46,48 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1)
     top_k: int = rag.RETRIEVAL_TOP_K
+    commentator_count: int = Field(default=3, ge=1, le=5)
 
 
-def retrieve_hits(collection, query: str, top_k: int, history: Sequence[Message]) -> list[dict]:
+def select_commentator_views(hits: list[dict], commentator_count: int) -> list[dict]:
+    selected: list[dict] = []
+    seen: set[str] = set()
+    for hit in hits:
+        commentator = str(hit["meta"].get("commentator", ""))
+        if commentator in seen:
+            continue
+        selected.append(hit)
+        seen.add(commentator)
+        if len(selected) >= commentator_count:
+            break
+    return selected
+
+
+def retrieve_hits(
+    collection,
+    query: str,
+    top_k: int,
+    history: Sequence[Message],
+    commentator_count: int | None = None,
+) -> list[dict]:
     """Retrieve with the best retriever available, passing history when supported."""
+    pool_size = max(top_k, commentator_count * 8, 20) if commentator_count else top_k
+    turns = [{"role": message.role, "content": message.content} for message in history]
+
     if _retrieval is not None and hasattr(_retrieval, "retrieve"):
-        turns = [{"role": message.role, "content": message.content} for message in history]
-        try:
-            return _retrieval.retrieve(collection, query, top_k, history=turns)
-        except TypeError:
-            return _retrieval.retrieve(collection, query, top_k)
-    return rag.retrieve(collection, query, top_k)
+        retrieval_query = _retrieval.conversational_query(turns, query)
+        context = _retrieval.filter_context(turns)
+        hits = _retrieval.retrieve(
+            collection,
+            retrieval_query,
+            pool_size,
+            question=query,
+            context=context,
+        )
+    else:
+        hits = rag.retrieve(collection, query, pool_size)
+
+    return select_commentator_views(hits, commentator_count) if commentator_count else hits
 
 
 def clean_distance(value: Any) -> float | None:
@@ -87,7 +118,7 @@ def generate_tokens(messages: Sequence[Message], hits: list[dict]) -> Iterator[s
     turns = [{"role": message.role, "content": message.content} for message in messages]
 
     if hasattr(rag, "generate_chat_answer_stream"):
-        yield from rag.generate_chat_answer_stream(turns, hits)
+        yield from rag.generate_chat_answer_stream(turns[:-1], question, hits)
         return
 
     yield from _stream_grounded_answer(question, hits)
@@ -145,7 +176,13 @@ def make_router(get_collection) -> APIRouter:
             def produce() -> None:
                 try:
                     question = request.messages[-1].content
-                    hits = retrieve_hits(get_collection(), question, request.top_k, request.messages[:-1])
+                    hits = retrieve_hits(
+                        get_collection(),
+                        question,
+                        request.top_k,
+                        request.messages[:-1],
+                        request.commentator_count,
+                    )
                     queue.put_nowait(sse("sources", serialise_sources(hits)))
                     rag.require_generation_key()
                     for token in generate_tokens(request.messages, hits):

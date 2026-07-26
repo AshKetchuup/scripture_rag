@@ -24,9 +24,9 @@ export default function Composer({ onSend, disabled }: Props) {
   };
 
   return (
-    <div className="sticky bottom-0 border-t border-rule/70 bg-parchment/90 backdrop-blur-sm">
-      <div className="mx-auto max-w-reading px-6 py-5">
-        <div className="flex items-end gap-4 border-b border-ink/15 pb-2 transition-colors focus-within:border-gold">
+    <div className="sticky bottom-0 border-t border-rule/70 bg-parchment/95 backdrop-blur-md">
+      <div className="mx-auto max-w-reading px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-6">
+        <div className="flex items-end gap-3 border-b border-ink/20 pb-3 transition-colors focus-within:border-gold sm:gap-4">
           <textarea
             ref={field}
             rows={1}
@@ -42,18 +42,18 @@ export default function Composer({ onSend, disabled }: Props) {
                 submit();
               }
             }}
-            className="max-h-44 flex-1 resize-none bg-transparent py-2 font-display text-xl leading-relaxed text-ink placeholder:text-ink-faint/60 focus:outline-none"
+            className="max-h-44 flex-1 resize-none bg-transparent py-2 font-display text-xl leading-relaxed text-ink placeholder:text-ink-faint/60 focus:outline-none sm:text-2xl"
           />
           <button
             type="button"
             onClick={submit}
             disabled={disabled || !value.trim()}
-            className="pb-3 text-[10px] uppercase tracking-widest-xs text-ink-faint transition-colors hover:text-gold disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-11 pb-1 text-sm uppercase tracking-widest-xs text-ink-faint transition-colors hover:text-gold disabled:cursor-not-allowed disabled:opacity-40"
           >
             {disabled ? "…" : "Ask"}
           </button>
         </div>
-        <p className="mt-2 text-[10px] text-ink-faint/70">
+        <p className="mt-2 text-sm text-ink-faint/70">
           Enter to ask · Shift + Enter for a new line
         </p>
       </div>

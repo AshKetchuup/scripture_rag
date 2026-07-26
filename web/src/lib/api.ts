@@ -34,6 +34,10 @@ export async function fetchHealth(signal?: AbortSignal): Promise<Health> {
   return response.json();
 }
 
+export interface ChatOptions {
+  commentatorCount: number;
+}
+
 interface StreamHandlers {
   onSources?: (sources: Source[]) => void;
   onToken?: (text: string) => void;
@@ -48,13 +52,14 @@ interface StreamHandlers {
  */
 export async function streamChat(
   messages: ChatMessage[],
+  options: ChatOptions,
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await fetch("/api/chat/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, commentator_count: options.commentatorCount }),
     signal,
   });
 

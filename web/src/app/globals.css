@@ -21,6 +21,7 @@ body {
 }
 
 body {
+  font-size: 17px;
   /* Faint paper grain: two off-centre washes, nothing that reads as a gradient. */
   background-image:
     radial-gradient(60rem 60rem at 12% -10%, rgba(255, 255, 255, 0.7), transparent 60%),
@@ -50,13 +51,18 @@ body {
 
 @layer utilities {
   .tracking-widest-xs {
-    letter-spacing: 0.32em;
+    letter-spacing: 0.2em;
   }
 }
 
 ::selection {
   background: var(--gold-soft);
   color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
 }
 
 /* Thin, unobtrusive scrollbars so the chat column stays quiet. */
@@ -102,4 +108,14 @@ body {
 
 .animate-pulse-soft {
   animation: pulse-soft 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
