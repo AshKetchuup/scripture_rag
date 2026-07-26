@@ -4,8 +4,8 @@
 #   docker build -t scripture-rag-web ./web
 #   docker run --rm -p 3000:3000 -e BACKEND_URL=http://host.docker.internal:8080 scripture-rag-web
 #
-# BACKEND_URL is read at SERVER START, not at build time, so one image works against
-# any backend URL. That is why it is not an ARG.
+# BACKEND_URL is read when Next.js builds the rewrite configuration, so Render passes
+# it into the builder stage as a Docker build argument.
 
 # ---------------------------------------------------------------------------
 # Stage 1 — install dependencies (cached on the lockfile alone)
@@ -20,6 +20,8 @@ RUN npm ci
 # ---------------------------------------------------------------------------
 FROM node:22-alpine AS builder
 WORKDIR /app
+ARG BACKEND_URL
+ENV BACKEND_URL=${BACKEND_URL}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
