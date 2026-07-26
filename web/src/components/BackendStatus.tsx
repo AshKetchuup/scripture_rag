@@ -11,7 +11,11 @@ export default function BackendStatus() {
     const controller = new AbortController();
     fetchHealth(controller.signal)
       .then(setHealth)
-      .catch(() => setFailed(true));
+      // An abort is this component unmounting, not an unreachable backend — React's
+      // dev double-mount would otherwise report a healthy backend as down.
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
     return () => controller.abort();
   }, []);
 
