@@ -155,6 +155,8 @@ Backend env vars (set via `--set-env-vars`, secrets via `--set-secrets`):
 | var | default | notes |
 |---|---|---|
 | `APP_ENV` | `production` in the image | Makes injected env vars beat any `.env`. Do not unset. |
+| `LLM_PROVIDER` | `gemini` in `cloudbuild.yaml` | Selects the provider that uses the injected Gemini key. |
+| `LLM_MODEL` | `gemini-flash-lite-latest` in `cloudbuild.yaml` | Gemini model used for generation. |
 | `GEMINI_API_KEY` | — | From Secret Manager. |
 | `RETRIEVAL_TOP_K` | 8 | Passages per answer. 20 makes prompts long and answers unfocused. |
 | `RATE_LIMIT_REQUESTS` | 20 | Per IP per window; `0` disables. |
