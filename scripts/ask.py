@@ -11,19 +11,26 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+# Answers quote Sanskrit ("Krsna" with diacritics) and the passages are IAST, neither of
+# which a Windows cp1252 console can encode — print() would die mid-answer.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 import embeddings as rag  # noqa: E402
+import retrieval  # noqa: E402
 
 
 def main() -> None:
     question = " ".join(sys.argv[1:]).strip() or (
-        "How do you tackle depression according vedic dharma"
+        "How does Ramanuja differ from Shankara when interpreting 18.66"
     )
 
     documents = rag.load_documents()
     collection = rag.get_chroma_collection()
     rag.index_documents(collection, documents)
 
-    hits = rag.retrieve(collection, question)
+    hits = retrieval.retrieve(collection, question)
 
     print("\n" + "=" * 72)
     print("Q:", question)

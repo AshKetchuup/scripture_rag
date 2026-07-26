@@ -12,12 +12,14 @@ The Chroma index is built lazily on the first request (instant afterwards,
 since it's persisted to disk).
 """
 
+import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import embeddings as rag  # noqa: E402
+import retrieval  # noqa: E402
 from fastapi import FastAPI, HTTPException  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
@@ -44,7 +46,8 @@ class AskRequest(BaseModel):
 class Source(BaseModel):
     id: str | None
     commentator: str | None
-    distance: float
+    # None for a hit only BM25 surfaced (no dense distance); NaN isn't valid JSON.
+    distance: float | None
 
 
 class AskResponse(BaseModel):
@@ -59,7 +62,7 @@ def health():
 
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest):
-    hits = rag.retrieve(get_collection(), request.question, request.top_k)
+    hits = retrieval.retrieve(get_collection(), request.question, request.top_k)
     try:
         rag.require_generation_key()
         answer = rag.generate_answer(request.question, hits)
@@ -70,7 +73,7 @@ def ask(request: AskRequest):
         Source(
             id=hit["meta"].get("_id"),
             commentator=hit["meta"].get("commentator"),
-            distance=hit["distance"],
+            distance=None if math.isnan(hit["distance"]) else hit["distance"],
         )
         for hit in hits
     ]
