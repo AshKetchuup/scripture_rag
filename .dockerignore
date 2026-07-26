@@ -1,0 +1,42 @@
+# Keep secrets, local state and the frontend out of the backend image.
+# Anything not listed in the Dockerfile's COPY lines is excluded anyway; this
+# mainly protects against `COPY . .` creeping in, and shrinks the build context.
+
+# --- secrets: never bake these, the platform injects env vars ---
+.env
+.env.*
+!.env.example
+
+# --- virtualenvs (and a Linux one would be wrong in this image anyway) ---
+.venv/
+.venv-win/
+venv/
+
+# --- the Next.js app deploys separately (Vercel), not in this image ---
+web/
+
+# --- build/test noise ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- the raw corpus only builds the index; the image ships the built index ---
+data/raw/
+
+# --- local eval output, not needed at runtime ---
+eval/runs/
+eval/results.csv
+eval/by_category.csv
+
+# --- repo/tooling ---
+.git/
+.github/
+.vscode/
+.devin/
+docs/
+*.md
+!README.md
+scripts/_build_index_tmp.py
+*_tmp.py

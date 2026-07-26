@@ -38,12 +38,14 @@ import numpy as np
 from dotenv import load_dotenv
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
-# override=True: this project's .env is the source of truth. Without it, a stale
-# machine-level env var silently shadows .env and the app uses a key you can't see
-# in the repo — which is exactly how a revoked GEMINI_API_KEY in the Windows user
-# environment masked the working key here. If you deploy, set config via real env
-# vars and ship no .env, so there is nothing to override.
-load_dotenv(override=True)
+# LOCALLY .env is the source of truth: without override a stale machine-level var
+# silently shadows it, which is how a revoked GEMINI_API_KEY in the Windows user
+# environment masked the working key here.
+# IN A DEPLOYMENT the opposite must hold — the platform injects real env vars and
+# no .env ships, so overriding would let a stray file beat the injected config.
+# APP_ENV=production (set in the Dockerfile) flips it.
+IS_PRODUCTION = os.getenv("APP_ENV", "").lower() in ("prod", "production")
+load_dotenv(override=not IS_PRODUCTION)
 
 
 @dataclass
@@ -132,6 +134,10 @@ MAX_EMBED_CHARS = MAX_EMBED_CHARS_BY_PROVIDER.get(EMBEDDING_PROVIDER, 20000)
 # keyword baseline. Dim is configurable.
 HASHING_DIM = int(os.getenv("HASHING_DIM", "1024"))
 
+# None lets fastembed pick its default (a temp dir locally). The Dockerfile sets this
+# to a baked-in path so the image ships with the weights and never calls out at boot.
+MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR") or None
+
 CHROMA_INSERT_BATCH_SIZE = 500
 RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "5"))
 
@@ -218,17 +224,22 @@ _local_embedder_singleton = None
 
 
 def local_embedder():
-    """Load the neural local embedding model once. First call downloads it from HuggingFace."""
+    """Load the neural local embedding model once. First call downloads it from HuggingFace.
+
+    MODEL_CACHE_DIR pins where that download lands, so the Docker build can bake the
+    ~209 MB of ONNX weights into the image. Without it every cold start re-downloads
+    from HuggingFace: slow, and a hard runtime dependency on a third party being up.
+    """
     global _local_embedder_singleton
     if _local_embedder_singleton is None:
         if LOCAL_EMBED_BACKEND == "sentence-transformers":
             from sentence_transformers import SentenceTransformer
 
-            _local_embedder_singleton = SentenceTransformer(EMBEDDING_MODEL)
+            _local_embedder_singleton = SentenceTransformer(EMBEDDING_MODEL, cache_folder=MODEL_CACHE_DIR)
         else:
             from fastembed import TextEmbedding
 
-            _local_embedder_singleton = TextEmbedding(model_name=EMBEDDING_MODEL)
+            _local_embedder_singleton = TextEmbedding(model_name=EMBEDDING_MODEL, cache_dir=MODEL_CACHE_DIR)
     return _local_embedder_singleton
 
 

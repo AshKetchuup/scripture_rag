@@ -28,6 +28,8 @@ chroma/
 *.sqlite3
 
 # ---- Caches / tooling ----
+# MODEL_CACHE_DIR in CI and in local runs — the ~209 MB of ONNX weights.
+.cache/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

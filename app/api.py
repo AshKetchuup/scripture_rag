@@ -9,24 +9,37 @@ Endpoints:
     POST /ask {question}    -> grounded answer + retrieved sources
     POST /chat/stream       -> multi-turn answer streamed as SSE (see app/chat.py)
 
-The Chroma index is built lazily on the first request (instant afterwards,
-since it's persisted to disk).
+The persisted Chroma index, the ONNX embedding model and the in-memory BM25 index
+are all loaded during startup (see warm_up), so /health only reports ready once a
+question can be answered without a ~10s stall.
 """
 
 import os
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import embeddings as rag  # noqa: E402
+import ratelimit  # noqa: E402
+import retrieval  # noqa: E402
 from chat import clean_distance, make_router, retrieve_hits  # noqa: E402
 from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-app = FastAPI(title="Scripture RAG — Bhagavad Gita")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Runs before the server accepts traffic, so a platform health check gates
+    # rollout on a warm process instead of a listening socket.
+    warm_up()
+    yield
+
+
+app = FastAPI(title="Scripture RAG — Bhagavad Gita", lifespan=lifespan)
 
 # The Next.js dev server runs on a different origin; override with CORS_ORIGINS.
 CORS_ORIGINS = [
@@ -40,18 +53,48 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Caps the endpoints that spend Gemini quota. Registered after CORS so a 429 still
+# carries the CORS headers the browser needs to read it.
+app.middleware("http")(ratelimit.middleware)
 
 _collection = None
+_ready = False
 
 
 def get_collection():
-    """Lazily build/load the index once, then reuse."""
+    """Load the persisted index once, then reuse.
+
+    Only reads data/raw when the store is EMPTY. It is a prebuilt, read-only artifact
+    in a deployment, so parsing 719 JSON files on every boot bought nothing — and
+    skipping it means the raw corpus need not ship in the image at all.
+    """
     global _collection
     if _collection is None:
-        documents = rag.load_documents()
         _collection = rag.get_chroma_collection()
-        rag.index_documents(_collection, documents)
+        if _collection.count() == 0:
+            if rag.IS_PRODUCTION:
+                # data/raw is .dockerignore'd, so falling through would fail on a
+                # missing directory. Say what actually went wrong instead.
+                raise RuntimeError(
+                    f"No index at {rag.CHROMA_PERSIST_DIR}. The image must be built with a "
+                    "prebuilt Chroma index — run `python src/embeddings.py` before `docker build`."
+                )
+            rag.index_documents(_collection, rag.load_documents())
     return _collection
+
+
+def warm_up() -> None:
+    """Pay the ~10s cold start at boot rather than charging it to the first question.
+
+    Measured: ~5.9s to load the ONNX embedding model and ~1.7s to tokenise the corpus
+    into the in-memory BM25 index. Both are lazy, so without this the first request
+    after a deploy or a scale-up blocks for ten seconds.
+    """
+    global _ready
+    collection = get_collection()
+    rag.embed_texts(["warm up"])
+    retrieval.get_bm25_index(collection)
+    _ready = True
 
 
 class AskRequest(BaseModel):
@@ -73,7 +116,12 @@ class AskResponse(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "chunks": get_collection().count(), "embedding": rag.EMBEDDING_MODEL}
+    return {
+        "status": "ok" if _ready else "warming",
+        "ready": _ready,
+        "chunks": get_collection().count(),
+        "embedding": rag.EMBEDDING_MODEL,
+    }
 
 
 @app.post("/ask", response_model=AskResponse)
