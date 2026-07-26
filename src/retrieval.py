@@ -196,12 +196,25 @@ LOCATION_FIELDS = ("chapter", "verse")
 # only the gap-filling rule below, "chapter 18 verse 66" pinned EVERY later question to
 # BG18.66 — a question naming no verse has all gaps, so it inherited everything and the
 # retriever returned one stale chunk forever. Inheritance is for references BACK.
+# Deictics only: a phrase that can ONLY be read as pointing at what was just said.
+# Bare pronouns are deliberately absent — "his" in "what does Krishna say about his
+# own divine nature?" refers to Krishna, not to the previous turn, so matching it
+# pinned every such question to the last verse mentioned. Pronouns are handled as
+# topicless words below instead: they signal a reference back only when the question
+# raises no topic of its own. "the same" likewise needs a discourse noun after it,
+# or "they hit the same difficulty" would inherit.
 ANAPHOR_RE = re.compile(
-    r"\b(?:he|him|his|she|her|they|them|their|it|its)\b"
-    r"|\b(?:that|this|these|those)\s+(?:verse|chapter|passage|commentary|commentator|teaching|line|one|point|idea)s?\b"
+    r"\b(?:that|this|these|those|the\s+same)\s+"
+    r"(?:verse|chapter|passage|commentary|commentator|teaching|line|one|point|idea)s?\b"
     r"|\babout\s+(?:that|this|it)\b"
-    r"|\bthe\s+same\b"
 )
+
+# Pronouns with no antecedent in the question itself. Topicless, not anaphoric: "what
+# does he say?" leans on the previous turn, "what does he say about anger?" does not.
+PRONOUNS = {
+    "he", "him", "his", "she", "her", "hers", "they", "them", "their", "it", "its",
+    "that", "this", "these", "those", "same",
+}
 
 # Words that carry no topic of their own, so "what about Ramanuja?" still counts as a
 # reference back while "what does the Gita say about anger?" does not.
@@ -218,14 +231,15 @@ TOPIC_STOPWORDS = {
 def is_reference_back(question: str) -> bool:
     """True when this turn leans on the previous one instead of raising a new topic.
 
-    Two signals: an explicit anaphor ("what does HE say about THAT verse?"), or no
-    topic words at all once stopwords and the commentator's name are removed
-    ("what about Ramanuja?" -> nothing left, so it must mean the verse we were on).
+    Two signals: an explicit anaphor ("what about THAT verse?"), or no topic words at
+    all once stopwords, pronouns and the commentator's name are removed ("what about
+    Ramanuja?" -> nothing left, so it must mean the verse we were on).
     """
     lowered = question.lower()
     if ANAPHOR_RE.search(lowered):
         return True
-    tokens = [token for token in re.findall(r"[a-z]+", lowered) if token not in TOPIC_STOPWORDS]
+    empty = TOPIC_STOPWORDS | PRONOUNS
+    tokens = [token for token in re.findall(r"[a-z]+", lowered) if token not in empty]
     return not [token for token in tokens if token not in COMMENTATOR_ALIASES]
 
 
