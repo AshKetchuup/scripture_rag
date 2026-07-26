@@ -18,6 +18,9 @@ rank-bm25>=0.2.2          # BM25 sparse retrieval (for hybrid)
 # matplotlib>=3.8         # optional: plot the results table
 # ragas>=0.2.0            # optional: LLM-judge generation eval (faithfulness)
 
+# ---- Graph RAG (verse-to-verse concept graph + 1-hop retrieval) ----
+networkx>=3.3              # graph construction + traversal
+
 # ---- Serving + UI (later weeks) ----
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0

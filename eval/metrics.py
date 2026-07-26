@@ -25,8 +25,14 @@ def dedupe_to_verses(hits: list[dict]) -> list[str]:
     Example: hits verse ids = [BG2.47, BG2.47, BG18.66, BG2.47, BG9.26]
              -> returns        [BG2.47, BG18.66, BG9.26]
     """
-    verse_set = {hit["meta"]["_id"] for hit in hits}
-    return list(verse_set)
+    seen: set[str] = set()
+    ranked: list[str] = []
+    for hit in hits:
+        verse_id = hit["meta"]["_id"]
+        if verse_id not in seen:
+            seen.add(verse_id)
+            ranked.append(verse_id)
+    return ranked
 
 
 def recall_at_k(ranked_verse_ids: list[str], expected_verse_ids: list[str], k: int) -> float:
@@ -39,8 +45,7 @@ def recall_at_k(ranked_verse_ids: list[str], expected_verse_ids: list[str], k: i
     - The overall metric = mean of recall@k over every question.
     """
     intersect = set(ranked_verse_ids[:k]) & set(expected_verse_ids)
-    return len(intersect) / len(expected_verse_ids
-    raise NotImplementedError("recall_at_k: fraction of expected verses present in the top k")
+    return len(intersect) / len(expected_verse_ids)
 
 
 def reciprocal_rank(ranked_verse_ids: list[str], expected_verse_ids: list[str]) -> float:
@@ -56,4 +61,89 @@ def reciprocal_rank(ranked_verse_ids: list[str], expected_verse_ids: list[str]) 
         return 1.0 / ary[0]
     else:
         return 0.0
+
+
+# ============================================================================
+# WEEK 3 — HYBRID DIAGNOSTICS.  Same deal: specs here, you write the bodies.
+#
+# recall@k and MRR tell you *whether* hybrid is better. These tell you *why* —
+# which is the part that survives an interview question. Each is deliberately
+# small; the thinking is in the edge cases the docstring calls out.
+#
+# run.py already collects the inputs and writes the outputs to results.csv; it
+# degrades to a blank cell for any stat still raising NotImplementedError, so
+# you can implement them one at a time and re-run.
+# ============================================================================
+
+
+def first_hit_rank(ranked_verse_ids: list[str], expected_verse_ids: list[str]) -> int | None:
+    """1-based rank of the FIRST expected verse in the ranking, or None if absent.
+
+    This is just the position that reciprocal_rank already finds internally:
+        reciprocal_rank(...) == 1 / first_hit_rank(...)   (and 0.0 when None)
+
+    Why report it separately when you already have MRR: MRR is an average of
+    reciprocals, so it is dominated by rank-1 hits (1 -> 1.0, 2 -> 0.5, 10 -> 0.1).
+    A change from rank 8 to rank 4 barely moves MRR but is a real improvement a
+    user would feel. Mean first-hit rank shows that movement plainly.
+
+    IMPORTANT: the mean over questions must be taken over the FOUND ones only
+    (rank is undefined when the verse never appears). Averaging with None coerced
+    to 0 would make a total miss look like the best possible rank; substituting k+1
+    is a defensible alternative but you must then say so in the label. Report the
+    found-only mean alongside recall@k, which is what tells you how many were found.
+    """
+    raise NotImplementedError
+
+
+def leg_attribution(hits: list[dict], expected_verse_ids: list[str], k: int) -> dict[str, int]:
+    """Which retrieval leg surfaced the CORRECT verses: {"dense": n, "bm25": n, "both": n}.
+
+    This is the stat that justifies hybrid existing. If every correct verse is
+    tagged "dense", BM25 is dead weight and you should say so in results.csv.
+    "bm25" hits are the ones dense retrieval alone would have missed entirely —
+    typically your verse-ref and sanskrit-term questions.
+
+    Input: `hits` is the retriever's raw CHUNK list; each hybrid hit has
+    hit["found_by"] in {"dense", "bm25", "both"} and hit["meta"]["_id"].
+
+    The subtlety (same trap as dedupe_to_verses): count VERSES, not chunks. One
+    correct verse with 5 retrieved commentaries must contribute 1, not 5, or a
+    single popular verse swamps the totals. Walk the hits in rank order, take each
+    verse's FIRST occurrence as its representative, keep only verses that are both
+    in expected_verse_ids and inside the top-k *verses*, and tally that
+    representative's found_by.
+
+    Note the asymmetry you're measuring: "both" means the legs agreed, which is
+    evidence the fusion is stable, not evidence BM25 was necessary. Only "bm25"
+    counts as BM25 earning its keep.
+
+    Dense-only runs have no "found_by" key — return {} so run.py leaves the cells
+    blank rather than reporting a fake 100% dense.
+    """
+    raise NotImplementedError
+
+
+def filter_outcome(filters: dict, expected_verse_ids: list[str]) -> str:
+    """Did the parsed metadata filter help, do nothing, or destroy the query?
+
+    Return exactly one of:
+        "none"      — filters == {}; the query had no parseable constraint.
+        "consistent"— a filter fired and EVERY expected verse still satisfies it.
+        "excluded"  — a filter fired and it rules out at least one expected verse.
+
+    "excluded" is the dangerous one and the reason this stat exists: a hard `where`
+    clause cannot be recovered from downstream. No amount of good ranking saves a
+    query whose gold verse was filtered out of the candidate pool before scoring.
+    Exactly this bug (stale chat history overriding the live question's filter,
+    pinning the query to the wrong chapter) made the app insist Shankara never
+    commented on 18.66. A non-zero "excluded" count is a red flag, not a metric to
+    optimise away by disabling filters.
+
+    Only `chapter` and `verse` are checkable here — parse them out of ids shaped
+    like "BG18.66". You CANNOT check `commentator`: golden.jsonl is verse-level and
+    carries no commentator, so a commentator filter is never counted as excluding.
+    That's a known blind spot; note it rather than pretending the number is complete.
+    """
+    raise NotImplementedError
 

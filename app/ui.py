@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import embeddings as rag  # noqa: E402
+import retrieval  # noqa: E402
 import streamlit as st  # noqa: E402
 
 st.set_page_config(page_title="Bhagavad Gita RAG", page_icon="🕉️")
@@ -36,7 +37,7 @@ question = st.text_input(
 
 if st.button("Ask", type="primary") and question.strip():
     with st.spinner("Retrieving + generating..."):
-        hits = rag.retrieve(collection, question)
+        hits = retrieval.retrieve(collection, question)
         try:
             rag.require_generation_key()
             answer = rag.generate_answer(question, hits)
