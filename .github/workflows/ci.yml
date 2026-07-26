@@ -1,0 +1,91 @@
+name: CI
+
+# Retrieval quality is a build artifact here: the eval gate runs on every push, so a
+# change that quietly degrades recall fails CI instead of reaching production.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    name: backend · eval gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # The ONNX weights (~209 MB) are identical until the model name changes.
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: fastembed-bge-base-en-v1.5
+
+      # Rebuild the index only when the corpus, the embedding model, or the
+      # chunking/embedding code changes. Embedding 3576 chunks on a CI CPU is slow,
+      # and nothing else in the repo can alter the vectors.
+      - name: Cache Chroma index
+        id: index-cache
+        uses: actions/cache@v4
+        with:
+          path: data/processed/chroma
+          key: chroma-${{ hashFiles('data/raw/**', 'src/embeddings.py') }}
+
+      - name: Build index (only on cache miss)
+        if: steps.index-cache.outputs.cache-hit != 'true'
+        env:
+          MODEL_CACHE_DIR: .cache/models
+          LLM_PROVIDER: none          # index build must never call an LLM
+        run: python src/embeddings.py
+
+      - name: Compile check
+        run: python -m compileall -q src app scripts eval
+
+      # No API key: retrieval eval never calls the LLM, which is the point of
+      # measuring retrieval separately from generation.
+      - name: Run retrieval eval
+        env:
+          MODEL_CACHE_DIR: .cache/models
+        run: python eval/run.py --method hybrid --k 5 --label "ci ${{ github.sha }}"
+
+      - name: Eval gate
+        run: python scripts/eval_gate.py --min-recall 0.34 --min-mrr 0.32
+
+      - name: Upload eval detail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: |
+            eval/results.csv
+            eval/runs/
+
+  frontend:
+    name: frontend · lint + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

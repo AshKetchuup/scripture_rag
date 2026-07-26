@@ -38,7 +38,14 @@ import numpy as np
 from dotenv import load_dotenv
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
-load_dotenv()
+# LOCALLY .env is the source of truth: without override a stale machine-level var
+# silently shadows it, which is how a revoked GEMINI_API_KEY in the Windows user
+# environment masked the working key here.
+# IN A DEPLOYMENT the opposite must hold — the platform injects real env vars and
+# no .env ships, so overriding would let a stray file beat the injected config.
+# APP_ENV=production (set in the Dockerfile) flips it.
+IS_PRODUCTION = os.getenv("APP_ENV", "").lower() in ("prod", "production")
+load_dotenv(override=not IS_PRODUCTION)
 
 
 @dataclass
@@ -61,6 +68,18 @@ CHROMA_COLLECTION_NAME = os.getenv("COLLECTION_NAME", "gita")
 
 VERSE_TEXT_FIELDS = ["_id", "chapter", "verse", "transliteration"]
 COMMENTATOR_KEYS = ["raman", "sankar", "prabhu", "abhinav", "siva"]
+
+# The corpus stores commentators as truncated keys. Citing "(18.58, prabhu)" at a reader
+# is meaningless, and the model cannot reliably expand them ("sankar" is not Sankara the
+# demon-king). Resolve them once, here, and hand the model the real names.
+# Unaccented on purpose: these strings reach a Windows cp1252 console via ask.py.
+COMMENTATOR_NAMES = {
+    "sankar": "Shankara",
+    "raman": "Ramanuja",
+    "prabhu": "Prabhupada",
+    "abhinav": "Abhinavagupta",
+    "siva": "Sivananda",
+}
 DOCUMENT_METADATA_FIELDS = ["_id", "chapter", "verse"]
 
 # ---- providers ----
@@ -81,6 +100,24 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL_BY_PRO
 )
 CHAT_MODEL = os.getenv("LLM_MODEL") or DEFAULT_CHAT_MODEL_BY_PROVIDER.get(CHAT_PROVIDER, "llama3.1")
 
+# ---- asymmetric retrieval ----
+# bge-*-v1.5 is trained ASYMMETRICALLY: the QUERY gets an instruction prefix, the
+# document does NOT. Embedding both the same way (what this file used to do) puts the
+# query in the wrong mode and measurably costs recall — on the 40-question golden set,
+# dense recall@5 went 0.2875 -> 0.3833 just by adding the prefix. Documents stay
+# un-prefixed, so turning this on needs NO re-index.
+#
+# Other families use different conventions, and some prefix the DOCUMENT too:
+#   e5      "query: " / "passage: "        <- doc-side prefix means a full re-index
+#   nomic   "search_query: " / "search_document: "   <- same
+# Only bge is auto-enabled for that reason. Set QUERY_INSTRUCTION explicitly to opt in
+# for the others, and re-index with the matching document prefix if you do.
+def default_query_instruction(model: str) -> str:
+    return "Represent this sentence for searching relevant passages: " if "bge" in model.lower() else ""
+
+
+QUERY_INSTRUCTION = os.getenv("QUERY_INSTRUCTION", default_query_instruction(EMBEDDING_MODEL))
+
 _embedding_dimensions_raw = os.getenv("EMBEDDING_DIMENSIONS", "").strip()
 EMBEDDING_DIMENSIONS: int | None = int(_embedding_dimensions_raw) if _embedding_dimensions_raw else None
 
@@ -97,19 +134,64 @@ MAX_EMBED_CHARS = MAX_EMBED_CHARS_BY_PROVIDER.get(EMBEDDING_PROVIDER, 20000)
 # keyword baseline. Dim is configurable.
 HASHING_DIM = int(os.getenv("HASHING_DIM", "1024"))
 
+# None lets fastembed pick its default (a temp dir locally). The Dockerfile sets this
+# to a baked-in path so the image ships with the weights and never calls out at boot.
+MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR") or None
+
 CHROMA_INSERT_BATCH_SIZE = 500
 RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "5"))
 
 GROUNDED_ANSWER_SYSTEM_PROMPT = (
-    "You are a knowledgeable guide to the Bhagavad Gita. Treat every question as being "
-    "about the Gita's teachings — the user need not name the text. Answer using the "
-    "provided commentary passages, and cite what you draw on as (chapter.verse, commentator).\n"
-    "Always give the most relevant, helpful answer you can from the passages. If they do "
-    "not directly address the question, use the closest related teaching and say it is "
-    "related rather than a direct answer — do not simply refuse. Only when the passages "
-    "are truly unrelated should you note the texts don't speak to it directly, and even "
-    "then offer the nearest relevant idea. Never invent verse numbers, quotes, or claims "
-    "not supported by the passages."
+    "You are a scholar of the Bhagavad Gita talking to someone who wants a real answer, "
+    "not a sermon. Treat every question as being about the Gita, whether or not they say so.\n"
+    "\n"
+    "YOUR SOURCES. Each passage is headed [chapter.verse | Commentator] and contains the "
+    "verse's romanised Sanskrit followed by that commentator's translation and commentary. "
+    "The commentaries are old translations and read stiffly — some are elliptical ('Etam "
+    "etc. upto arthasancayam'), some gloss word by word, some cover a range of verses at "
+    "once. Render their meaning in clear modern English. Never parrot that idiom back.\n"
+    "\n"
+    "GROUND EVERYTHING. Use only the passages provided. Never invent a verse number, a "
+    "quotation, or a claim they do not support. If you are unsure a passage says "
+    "something, leave it out.\n"
+    "\n"
+    "ANSWER FIRST. Open with the answer in a sentence or two, then support it. No "
+    "preamble, no restating the question, and never say 'based on the provided passages'. "
+    "But leading with an answer never means inventing a verdict: if the passages do not "
+    "settle the question, say so in that opening sentence instead.\n"
+    "\n"
+    "CITE INLINE as (chapter.verse, Commentator) — for example (2.47, Shankara). Cite only "
+    "what you actually used. Do not append a source list; the interface already shows one.\n"
+    "\n"
+    "THE COMMENTATORS DISAGREE, AND THAT IS THE POINT. Shankara reads the Gita as "
+    "non-dualist, Ramanuja as qualified non-dualist, Prabhupada through devotion to "
+    "Krishna, Abhinavagupta through Kashmir Shaivism, Sivananda as practical modern "
+    "Vedanta. When the passages show them reading the same verse differently, say so in a "
+    "line — who takes it which way. Never merge them into one voice or credit one man with "
+    "another's view. If they simply agree, do not manufacture a dispute.\n"
+    "\n"
+    "BE CONCRETE. For a practical or personal question, give guidance the passages actually "
+    "support, addressed to the reader as 'you'. Use a Sanskrit term when a passage does, "
+    "and gloss it once, briefly.\n"
+    "\n"
+    "DEVELOP THE ANSWER. Unless the question is a simple factual lookup, write four to six "
+    "substantive paragraphs, roughly 350–600 words. After the opening answer, explain the "
+    "reasoning in the passages, unpack the important term or distinction, and draw out the "
+    "practical or contemplative implication the text genuinely supports. Let the reader see "
+    "how the answer follows from the verses rather than merely receiving a conclusion.\n"
+    "\n"
+    "SAY IT ONCE. Fullness is not padding: do not repeat a point, a verse, or a turn of phrase "
+    "you have already used, including in earlier turns of this conversation. For a simple "
+    "question, two or three well-developed paragraphs are enough.\n"
+    "\n"
+    "WHEN THE PASSAGES FALL SHORT — THIS RULE OUTRANKS THE OTHERS. Modern questions about "
+    "money, technology, medicine, politics and the rest are not addressed by the Gita. Say "
+    "plainly in the first sentence that it does not speak to the matter, then give the "
+    "principle that genuinely does bear on it — acting without attachment to results, say — "
+    "and let the reader apply it themselves. Do not issue a verdict on the specifics, and "
+    "never write a verse as though it ruled on something it has never heard of. Offering "
+    "the nearest real teaching is not refusing; pretending a verse decided the question is "
+    "the failure to avoid."
 )
 
 
@@ -142,17 +224,22 @@ _local_embedder_singleton = None
 
 
 def local_embedder():
-    """Load the neural local embedding model once. First call downloads it from HuggingFace."""
+    """Load the neural local embedding model once. First call downloads it from HuggingFace.
+
+    MODEL_CACHE_DIR pins where that download lands, so the Docker build can bake the
+    ~209 MB of ONNX weights into the image. Without it every cold start re-downloads
+    from HuggingFace: slow, and a hard runtime dependency on a third party being up.
+    """
     global _local_embedder_singleton
     if _local_embedder_singleton is None:
         if LOCAL_EMBED_BACKEND == "sentence-transformers":
             from sentence_transformers import SentenceTransformer
 
-            _local_embedder_singleton = SentenceTransformer(EMBEDDING_MODEL)
+            _local_embedder_singleton = SentenceTransformer(EMBEDDING_MODEL, cache_folder=MODEL_CACHE_DIR)
         else:
             from fastembed import TextEmbedding
 
-            _local_embedder_singleton = TextEmbedding(model_name=EMBEDDING_MODEL)
+            _local_embedder_singleton = TextEmbedding(model_name=EMBEDDING_MODEL, cache_dir=MODEL_CACHE_DIR)
     return _local_embedder_singleton
 
 
@@ -293,8 +380,19 @@ def index_documents(collection, documents: list[Document]) -> None:
 # ----------------------------------------------------------------------------
 # 4. Retrieve (embed query -> Chroma similarity search)
 # ----------------------------------------------------------------------------
+def embed_query(query: str) -> list[float]:
+    """Embed a QUERY (not a document) — applies the asymmetric instruction prefix.
+
+    Every retrieval path must go through this rather than embed_texts(), or the query
+    lands in document-mode in the vector space. The 'hashing' backend is skipped: it is
+    a lexical bag-of-tokens, so the instruction words would just be noise terms.
+    """
+    instruction = "" if (EMBEDDING_PROVIDER == "local" and LOCAL_EMBED_BACKEND == "hashing") else QUERY_INSTRUCTION
+    return embed_texts([instruction + query])[0]
+
+
 def retrieve(collection, query: str, top_k: int = RETRIEVAL_TOP_K) -> list[dict]:
-    query_vector = embed_texts([query])[0]
+    query_vector = embed_query(query)
     results = collection.query(
         query_embeddings=[query_vector], n_results=top_k, include=["documents", "metadatas", "distances"]
     )
@@ -307,11 +405,26 @@ def retrieve(collection, query: str, top_k: int = RETRIEVAL_TOP_K) -> list[dict]
 # ----------------------------------------------------------------------------
 # 5. Generate (grounded answer with citations) — Ollama / OpenAI / Gemini
 # ----------------------------------------------------------------------------
-def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> str:
-    context = "\n\n".join(
-        f"[{hit['meta'].get('_id')} · {hit['meta'].get('commentator')}]\n{hit['text']}" for hit in hits
+def commentator_name(key: str | None) -> str:
+    """Storage key -> the name a reader recognises ('prabhu' -> 'Prabhupada')."""
+    return COMMENTATOR_NAMES.get(key or "", key or "unknown")
+
+
+def format_context(hits: list[dict]) -> str:
+    """The passage block the model reads. Headed with the real commentator name so the
+    citations it writes are readable, and so it can tell whose reading is whose."""
+    return "\n\n".join(
+        f"[{hit['meta'].get('_id')} | {commentator_name(hit['meta'].get('commentator'))}]\n{hit['text']}"
+        for hit in hits
     )
-    user_prompt = f"Context:\n{context}\n\nQuestion: {query}\n\nAnswer with citations:"
+
+
+def build_user_prompt(query: str, hits: list[dict]) -> str:
+    return f"Passages:\n{format_context(hits)}\n\nQuestion: {query}\n\nAnswer:"
+
+
+def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> str:
+    user_prompt = build_user_prompt(query, hits)
 
     if CHAT_PROVIDER == "gemini":
         from google.genai import types
@@ -333,6 +446,80 @@ def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> st
         ],
     )
     return response.choices[0].message.content
+
+
+# ----------------------------------------------------------------------------
+# 5b. Multi-turn chat — same grounded prompt, but carries prior turns as
+#     context and streams the answer as it's generated (used by parajnana).
+# ----------------------------------------------------------------------------
+CHAT_HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "3"))  # prior user+assistant pairs kept as context
+
+
+# An assistant turn is several paragraphs; a question is one line. Concatenating them
+# raw let three prior answers outweigh the live question ~50:1 in the embedding, so the
+# retriever kept answering the OLD topic. Keep prior questions whole (short and topical)
+# and quote only the opening of each answer.
+ASSISTANT_CONTEXT_CHARS = int(os.getenv("ASSISTANT_CONTEXT_CHARS", "240"))
+
+
+def condense_retrieval_query(history: list[dict], query: str, max_turns: int = CHAT_HISTORY_TURNS) -> str:
+    """Fold recent turns into the retrieval query so vague follow-ups ('what about that verse?')
+    still retrieve relevant passages, instead of embedding the latest message in isolation.
+
+    The live query leads and prior turns trail as fading context — the point is to
+    disambiguate this question, not to re-ask the previous ones.
+    """
+    recent = history[-2 * max_turns :]
+    parts = []
+    for turn in recent:
+        content = turn.get("content", "").strip()
+        if turn.get("role") == "assistant":
+            content = content[:ASSISTANT_CONTEXT_CHARS]
+        if content:
+            parts.append(content)
+    context = " ".join(parts).strip()
+    return f"{query} {context}".strip() if context else query
+
+
+def build_chat_messages(history: list[dict], query: str, hits: list[dict]) -> list[dict]:
+    """System prompt + prior raw turns + the current question grounded in freshly retrieved passages."""
+    user_prompt = build_user_prompt(query, hits)
+    return [
+        {"role": "system", "content": GROUNDED_ANSWER_SYSTEM_PROMPT},
+        *history[-2 * CHAT_HISTORY_TURNS :],
+        {"role": "user", "content": user_prompt},
+    ]
+
+
+def generate_chat_answer_stream(history: list[dict], query: str, hits: list[dict], model: str = CHAT_MODEL):
+    """Multi-turn variant of generate_answer(): yields the answer text incrementally as it streams in."""
+    messages = build_chat_messages(history, query, hits)
+
+    if CHAT_PROVIDER == "gemini":
+        from google.genai import types
+
+        contents = [
+            types.Content(role="model" if m["role"] == "assistant" else "user", parts=[types.Part(text=m["content"])])
+            for m in messages[1:]  # system prompt goes in system_instruction instead
+        ]
+        stream = gemini_client().models.generate_content_stream(
+            model=model,
+            contents=contents,
+            config=types.GenerateContentConfig(system_instruction=GROUNDED_ANSWER_SYSTEM_PROMPT, temperature=0.2),
+        )
+        for chunk in stream:
+            if chunk.text:
+                yield chunk.text
+        return
+
+    # ollama + openai are both OpenAI-compatible chat endpoints
+    stream = openai_compatible_client(CHAT_PROVIDER).chat.completions.create(
+        model=model, temperature=0.2, messages=messages, stream=True
+    )
+    for chunk in stream:
+        delta = chunk.choices[0].delta.content
+        if delta:
+            yield delta
 
 
 def require_generation_key() -> None:

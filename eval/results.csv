@@ -1,0 +1,12 @@
+run_id,date,method,embed_model,k,n_chunks,n,recall_at_k,mrr,pct_correct_dense_only,pct_correct_bm25_only,pct_correct_both_legs,pct_queries_filtered,pct_filters_excluded_gold,mean_first_hit_rank,mean_unique_verses,label
+,2026-07-25T18:27:04,dense,BAAI/bge-base-en-v1.5,5,50,40,0.0,0.0,,,,,,,,
+,2026-07-25T19:58:40,dense,BAAI/bge-base-en-v1.5,5,50,40,0.2271,0.2573,,,,,,,,partial-index-2688
+,2026-07-25T20:20:33,dense,BAAI/bge-base-en-v1.5,5,50,40,0.2875,0.3102,,,,,,,,full-index-3576
+,2026-07-25T20:20:41,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3604,0.3509,,,,,,,,"rrf dense+bm25, pool=4x"
+20260725-204054_hybrid_k5,2026-07-25T20:40:54,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3604,0.3509,,,,,,,37.3,post-filter-fix
+20260725-204114_dense_k5,2026-07-25T20:41:14,dense,BAAI/bge-base-en-v1.5,5,50,40,0.2875,0.3102,,,,,,,39.0,regression check
+20260725-221239_hybrid_k5,2026-07-25T22:12:39,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3604,0.3509,,,,,,,37.3,after conversational-filter fix
+20260725-231234_dense_k20,2026-07-25T23:12:34,dense,BAAI/bge-base-en-v1.5,20,200,40,0.4854,0.3375,,,,,,,134.8,bge query prefix + diacritic folding
+20260725-231245_dense_k5,2026-07-25T23:12:45,dense,BAAI/bge-base-en-v1.5,5,50,40,0.3833,0.3359,,,,,,,38.9,bge query prefix + diacritic folding
+20260725-231253_hybrid_k5,2026-07-25T23:12:53,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3854,0.3679,,,,,,,37.6,bge query prefix + diacritic folding
+20260726-135303_hybrid_k5,2026-07-26T13:53:03,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3854,0.3679,,,,,,,37.6,post-deploy-prep

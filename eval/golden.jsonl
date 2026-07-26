@@ -1,5 +1,5 @@
 {"id": 1, "question": "How should one act toward the results of one's actions?", "expected_verse_ids": ["BG2.47"], "category": "thematic"}
-{"id": 2, "question": "How does Shankaracharya interpret verse 18.66?", "expected_verse_ids": ["BG18.66"], "category": "verse-ref"}
+{"id": 2, "question": "How does Shankaracharya interpret verse 18.66?", "expected_verse_ids": ["BG18.66"], "category": "commentator-filter"}
 {"id": 3, "question": "What does the Gita teach about surrender (sharanagati)?", "expected_verse_ids": ["BG18.66"], "category": "sanskrit-term"}
 {"id": 4, "question": "Is the soul destroyed when the body dies?", "expected_verse_ids": ["BG2.20"], "category": "thematic"}
 {"id": 5, "question": "The soul casting off worn-out bodies like old clothes", "expected_verse_ids": ["BG2.22"], "category": "thematic"}
@@ -11,5 +11,30 @@
 {"id": 11, "question": "What does chapter 4 verse 7 say about the divine descending in every age?", "expected_verse_ids": ["BG4.7"], "category": "verse-ref"}
 {"id": 12, "question": "What does Yoga mean and what are the symptoms of doing Yoga?", "expected_verse_ids": ["BG2.48"], "category": "sanskrit-term"}
 {"id": 13, "question": "What does the Gita teach about the divine?", "expected_verse_ids": ["BG18.66"], "category": "sanskrit-term"}
-
-
+{"id": 14, "question": "How do I control my anger when I get upset?", "expected_verse_ids": ["BG2.63", "BG16.21"], "category": "emotional-wellbeing"}
+{"id": 15, "question": "How can I control lust and strong material desires?", "expected_verse_ids": ["BG3.37"], "category": "emotional-wellbeing"}
+{"id": 16, "question": "How do I stop my mind from wandering and stay focused?", "expected_verse_ids": ["BG6.34", "BG6.35"], "category": "mind-and-discipline"}
+{"id": 17, "question": "How should I eat well according to the Gita?", "expected_verse_ids": ["BG17.8", "BG17.9", "BG17.10", "BG6.16"], "category": "practical-life"}
+{"id": 18, "question": "How can I balance my work, daily duties, and spiritual life?", "expected_verse_ids": ["BG2.47", "BG3.19", "BG6.17"], "category": "practical-life"}
+{"id": 19, "question": "How to deal with grief and sadness when a loved one dies?", "expected_verse_ids": ["BG2.11", "BG2.20", "BG2.22"], "category": "emotional-wellbeing"}
+{"id": 20, "question": "How do I overcome stress, anxiety, and fear of the future?", "expected_verse_ids": ["BG2.56", "BG12.15"], "category": "emotional-wellbeing"}
+{"id": 21, "question": "What should I do when I feel lazy, dull, or unmotivated?", "expected_verse_ids": ["BG14.8", "BG18.39"], "category": "mind-and-discipline"}
+{"id": 22, "question": "How to make hard decisions without fear of failure?", "expected_verse_ids": ["BG2.47", "BG2.38"], "category": "duty-and-work"}
+{"id": 23, "question": "How can I stop caring so much about what other people think of me?", "expected_verse_ids": ["BG12.18", "BG14.24", "BG14.25"], "category": "emotional-wellbeing"}
+{"id": 24, "question": "How do I overcome jealousy and envy towards others?", "expected_verse_ids": ["BG12.13", "BG18.53"], "category": "emotional-wellbeing"}
+{"id": 25, "question": "Is it bad to work for money and success?", "expected_verse_ids": ["BG3.19", "BG2.47"], "category": "duty-and-work"}
+{"id": 26, "question": "How to find inner peace and calm in a noisy, chaotic world?", "expected_verse_ids": ["BG2.70", "BG2.71"], "category": "mind-and-discipline"}
+{"id": 27, "question": "How should I treat people who act disrespectfully or unkindly to me?", "expected_verse_ids": ["BG12.13", "BG5.18"], "category": "practical-life"}
+{"id": 28, "question": "What is the best way to meditate if I cannot sit still?", "expected_verse_ids": ["BG6.11", "BG6.12", "BG6.26"], "category": "mind-and-discipline"}
+{"id": 29, "question": "Why do good people suffer and bad things happen in life?", "expected_verse_ids": ["BG4.17", "BG14.16"], "category": "philosophy-and-life"}
+{"id": 30, "question": "How to develop self-discipline and good habits?", "expected_verse_ids": ["BG6.5", "BG6.17"], "category": "mind-and-discipline"}
+{"id": 31, "question": "Is it better to quit everything and become a monk, or stay in society?", "expected_verse_ids": ["BG5.2", "BG3.4"], "category": "duty-and-work"}
+{"id": 32, "question": "How can I overcome ego and pride when I achieve success?", "expected_verse_ids": ["BG18.53", "BG13.7"], "category": "emotional-wellbeing"}
+{"id": 33, "question": "What does the Gita say about sleep and resting properly?", "expected_verse_ids": ["BG6.16", "BG6.17"], "category": "practical-life"}
+{"id": 34, "question": "How to deal with burnout and mental exhaustion at work?", "expected_verse_ids": ["BG6.17", "BG2.48"], "category": "practical-life"}
+{"id": 35, "question": "How to stop overthinking and worrying about the past?", "expected_verse_ids": ["BG2.14", "BG2.55"], "category": "mind-and-discipline"}
+{"id": 36, "question": "What is the true purpose of human life according to the Gita?", "expected_verse_ids": ["BG18.65", "BG18.66", "BG7.19"], "category": "philosophy-and-life"}
+{"id": 37, "question": "How do I know what my true calling or duty (svadharma) in life is?", "expected_verse_ids": ["BG3.35", "BG18.47"], "category": "duty-and-work"}
+{"id": 38, "question": "How can I stay calm when everything in my life goes wrong?", "expected_verse_ids": ["BG2.14", "BG2.38", "BG2.56"], "category": "emotional-wellbeing"}
+{"id": 39, "question": "How to cultivate true humility and avoid arrogance?", "expected_verse_ids": ["BG13.7", "BG16.4"], "category": "emotional-wellbeing"}
+{"id": 40, "question": "What does the Gita teach about loving and accepting all living beings?", "expected_verse_ids": ["BG5.18", "BG6.32"], "category": "practical-life"}
