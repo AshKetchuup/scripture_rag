@@ -8,6 +8,17 @@ function label(source: Source): string {
   return source.id ?? "—";
 }
 
+/** Chunks open with their own id/chapter/verse on separate lines; the header above already says that. */
+function body(source: Source): string {
+  const skip = new Set(
+    [source.id, source.chapter, source.verse].filter((field) => field !== null).map(String),
+  );
+  const lines = source.text.split("\n");
+  let start = 0;
+  while (start < lines.length && skip.has(lines[start].trim())) start += 1;
+  return lines.slice(start).join("\n").trim();
+}
+
 export default function Sources({ sources }: { sources: Source[] }) {
   const [open, setOpen] = useState<number | null>(null);
 
@@ -34,8 +45,8 @@ export default function Sources({ sources }: { sources: Source[] }) {
               </span>
             </button>
             {open === index && (
-              <p className="animate-fade-rise border-l border-gold-soft py-2 pl-4 text-sm leading-relaxed text-ink-soft">
-                {source.text}
+              <p className="animate-fade-rise max-h-72 overflow-y-auto whitespace-pre-line border-l border-gold-soft py-2 pl-4 text-sm leading-relaxed text-ink-soft">
+                {body(source)}
               </p>
             )}
           </li>
