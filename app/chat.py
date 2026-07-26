@@ -184,8 +184,7 @@ def make_router(get_collection) -> APIRouter:
                     )
                     queue.put_nowait(sse("sources", serialise_sources(hits)))
                     rag.require_generation_key()
-                    history = as_turns(request.messages[:-1])
-                    for token in rag.generate_chat_answer_stream(history, question, hits):
+                    for token in generate_tokens(request.messages, hits):
                         queue.put_nowait(sse("token", {"text": token}))
                 except Exception as exc:  # surfaced to the UI instead of a dead stream
                     queue.put_nowait(sse("error", {"message": f"{type(exc).__name__}: {exc}"}))
