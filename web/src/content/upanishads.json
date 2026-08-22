@@ -1,0 +1,11 @@
+{
+  "id": "upanishads",
+  "title": "The Path of Knowledge",
+  "subtitle": "The Upaniṣads · Īśā, Kena, Kaṭha",
+  "kicker": "Path of knowledge",
+  "description": "The forest teachings behind the Gītā. Opens when you complete the Beginner Path; Jñāna is still studying these texts.",
+  "locked": true,
+  "lockedNote": "Unlocks after the Gītā",
+  "jnanaReady": false,
+  "levels": []
+}

@@ -17,7 +17,7 @@ const body = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Jñāna — a quiet way through the Gita",
+  title: "Jñāna: a quiet way through the Gita",
   description:
     "A grounded reading companion for the Bhagavad Gita: walk the path, ask questions, and see the verse every answer rests on.",
 };

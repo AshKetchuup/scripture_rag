@@ -13,7 +13,7 @@ const COMMENTATOR_NAMES: Record<string, string> = {
 
 function label(source: Source): string {
   if (source.chapter && source.verse) return `${source.chapter}.${source.verse}`;
-  return source.id ?? "—";
+  return source.id ?? "·";
 }
 
 function commentatorName(source: Source): string {
