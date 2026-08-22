@@ -5,8 +5,9 @@ Serves the same course JSON the frontend currently bundles at build time
 fetch without any schema change. Files are read once and cached in memory,
 mirroring the shared-content-plus-cache pattern used by large course platforms.
 
-    GET /courses            -> every course, levels included
-    GET /courses/{course_id} -> one course
+    GET /courses                              -> every course, levels included
+    GET /courses/{course_id}                  -> one course
+    GET /courses/{course_id}/levels/{level_id} -> one level of a course
 """
 
 import json
@@ -42,3 +43,12 @@ def get_course(course_id: str) -> dict:
     if course is None:
         raise HTTPException(status_code=404, detail=f"Unknown course: {course_id}")
     return course
+
+
+@router.get("/courses/{course_id}/levels/{level_id}")
+def get_level(course_id: str, level_id: str) -> dict:
+    course = get_course(course_id)
+    for level in course["levels"]:
+        if level["id"] == level_id:
+            return level
+    raise HTTPException(status_code=404, detail=f"Unknown level: {level_id}")
