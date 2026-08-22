@@ -32,6 +32,9 @@ from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
+COMMENTATOR_POOL_FACTOR = 8
+MIN_COMMENTATOR_POOL = 20
+
 
 class Message(BaseModel):
     role: Literal["user", "assistant"]
@@ -70,13 +73,17 @@ def retrieve_hits(
     Mirrors the REPL: `conversational_query` decides whether history belongs in the
     embedded text, and `filter_context` supplies only prior USER turns for verse
     filter inheritance.
+
+    The method is pinned to "hybrid" rather than left to the RETRIEVAL_METHOD default, so
+    a stray environment variable in the deployment cannot downgrade the served retriever
+    to dense or select the still-stubbed graph backend.
     """
-    pool_size = max(top_k, commentator_count * 8, 20) if commentator_count else top_k
+    if commentator_count:
+        pool_size = max(top_k, commentator_count * COMMENTATOR_POOL_FACTOR, MIN_COMMENTATOR_POOL)
+    else:
+        pool_size = top_k
     turns = [{"role": message.role, "content": message.content} for message in history]
 
-    # method="hybrid" explicitly, matching scripts/parajnana.py: a stray
-    # RETRIEVAL_METHOD in the deployment environment must not be able to downgrade
-    # the served retriever to dense, or select the still-stubbed graph backend.
     retrieval_query = retrieval.conversational_query(turns, query)
     hits = retrieval.retrieve(
         collection,
@@ -112,52 +119,10 @@ def serialise_sources(hits: list[dict]) -> list[dict]:
 
 
 def generate_tokens(messages: Sequence[Message], hits: list[dict]) -> Iterator[str]:
-    """Yield answer chunks, streaming natively when the pipeline supports it."""
+    """Stream the grounded answer for the latest turn, with prior turns as context."""
     question = messages[-1].content
     turns = [{"role": message.role, "content": message.content} for message in messages]
-
-    if hasattr(rag, "generate_chat_answer_stream"):
-        yield from rag.generate_chat_answer_stream(turns[:-1], question, hits)
-        return
-
-    yield from _stream_grounded_answer(question, hits)
-
-
-def _stream_grounded_answer(question: str, hits: list[dict]) -> Iterator[str]:
-    """Single-turn streaming fallback built on the same prompt as `generate_answer`."""
-    context = "\n\n".join(
-        f"[{hit['meta'].get('_id')} · {hit['meta'].get('commentator')}]\n{hit['text']}" for hit in hits
-    )
-    user_prompt = f"Context:\n{context}\n\nQuestion: {question}\n\nAnswer with citations:"
-
-    if rag.CHAT_PROVIDER == "gemini":
-        from google.genai import types
-
-        stream = rag.gemini_client().models.generate_content_stream(
-            model=rag.CHAT_MODEL,
-            contents=user_prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=rag.GROUNDED_ANSWER_SYSTEM_PROMPT, temperature=0.2
-            ),
-        )
-        for chunk in stream:
-            if chunk.text:
-                yield chunk.text
-        return
-
-    stream = rag.openai_client().chat.completions.create(
-        model=rag.CHAT_MODEL,
-        temperature=0.2,
-        stream=True,
-        messages=[
-            {"role": "system", "content": rag.GROUNDED_ANSWER_SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
-    for chunk in stream:
-        delta = chunk.choices[0].delta.content
-        if delta:
-            yield delta
+    yield from rag.generate_chat_answer_stream(turns[:-1], question, hits)
 
 
 def sse(event: str, data: Any) -> str:
@@ -173,6 +138,12 @@ def make_router(get_collection) -> APIRouter:
             queue: asyncio.Queue[str | None] = asyncio.Queue()
 
             def produce() -> None:
+                """Run the blocking pipeline off the event loop, feeding SSE frames to the queue.
+
+                Every failure is converted into an `error` frame rather than propagating: an
+                exception here would otherwise leave the client holding an open stream that
+                never completes. `done` is always sent, and `None` closes the queue.
+                """
                 try:
                     question = request.messages[-1].content
                     hits = retrieve_hits(
@@ -186,7 +157,7 @@ def make_router(get_collection) -> APIRouter:
                     rag.require_generation_key()
                     for token in generate_tokens(request.messages, hits):
                         queue.put_nowait(sse("token", {"text": token}))
-                except Exception as exc:  # surfaced to the UI instead of a dead stream
+                except Exception as exc:
                     queue.put_nowait(sse("error", {"message": f"{type(exc).__name__}: {exc}"}))
                 finally:
                     queue.put_nowait(sse("done", {}))

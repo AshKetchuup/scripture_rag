@@ -7,7 +7,11 @@ build/
 dist/
 
 # ---- Virtual envs ----
+# uv writes a .gitignore containing "*" inside each venv, so these are belt-and-braces:
+# they still matter for a venv created by plain `python -m venv`, which does not.
+# .venv-win is the Windows-side env used when running off the WSL /mnt/c mount.
 .venv/
+.venv-win/
 venv/
 env/
 

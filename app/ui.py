@@ -15,6 +15,8 @@ import embeddings as rag  # noqa: E402
 import retrieval  # noqa: E402
 import streamlit as st  # noqa: E402
 
+DEFAULT_QUESTION = "What does the Gita say about acting without attachment to results?"
+
 st.set_page_config(page_title="Bhagavad Gita RAG", page_icon="🕉️")
 st.title("🕉️ Bhagavad Gita — RAG")
 st.caption(f"embeddings: {rag.EMBEDDING_MODEL} ({rag.EMBEDDING_PROVIDER}) · generation: {rag.CHAT_MODEL}")
@@ -30,10 +32,7 @@ def load_collection():
 
 collection = load_collection()
 
-question = st.text_input(
-    "Ask about the Gita:",
-    "What does the Gita say about acting without attachment to results?",
-)
+question = st.text_input("Ask about the Gita:", DEFAULT_QUESTION)
 
 if st.button("Ask", type="primary") and question.strip():
     with st.spinner("Retrieving + generating..."):

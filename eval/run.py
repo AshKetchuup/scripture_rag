@@ -19,6 +19,11 @@ set LOCAL_EMBED_BACKEND=hashing (numbers won't be meaningful, but the loop runs)
 
 This file is plumbing — you shouldn't need to edit it. It fails loudly until the
 TODO metrics in eval/metrics.py are implemented.
+
+OUTPUT LAYOUT. results.csv is one row per RUN. Per-category scores go to by_category.csv
+in LONG format (one row per run x category) joined on run_id, rather than as two columns
+per category in results.csv: there are already 9 categories, and adding a 10th would
+otherwise invalidate the header of every historical row.
 """
 
 from __future__ import annotations
@@ -36,8 +41,16 @@ ROOT = EVAL_DIR.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(EVAL_DIR))
 
-import embeddings as rag  # noqa: E402  (your pipeline: retrieve, get_chroma_collection, config)
-from metrics import (  # noqa: E402  (your by-hand code)
+LF = "\n"
+"""Line terminator for every CSV written here.
+
+csv.writer defaults to "\\r\\n" (RFC 4180), which rewrote results.csv with CRLF on every
+run and fought .gitattributes' eol=lf, so git reported the file as modified and warned on
+each add. The repo is LF everywhere; so are these.
+"""
+
+import embeddings as rag  # noqa: E402
+from metrics import (  # noqa: E402
     dedupe_to_verses,
     filter_outcome,
     first_hit_rank,
@@ -49,12 +62,8 @@ from metrics import (  # noqa: E402  (your by-hand code)
 GOLDEN_PATH = EVAL_DIR / "golden.jsonl"
 RESULTS_PATH = EVAL_DIR / "results.csv"
 BY_CATEGORY_PATH = EVAL_DIR / "by_category.csv"
-RUNS_DIR = EVAL_DIR / "runs"  # per-question detail dumps, for failure analysis
+RUNS_DIR = EVAL_DIR / "runs"
 
-# results.csv is one row per RUN. Per-category scores go to by_category.csv in LONG
-# format (one row per run x category) joined on run_id, rather than as 2 columns per
-# category here — there are already 9 categories, and adding a 10th would otherwise
-# invalidate the header of every historical row.
 RESULTS_HEADER = [
     "run_id",
     "date",
@@ -92,7 +101,7 @@ def get_retriever(method: str):
     if method == "dense":
         return rag.retrieve
     if method == "hybrid":
-        from retrieval import retrieve_hybrid  # your Week-3 by-hand code
+        from retrieval import retrieve_hybrid
 
         return retrieve_hybrid
     if method == "graph":
@@ -100,6 +109,23 @@ def get_retriever(method: str):
 
         return retrieve_graph
     raise SystemExit(f"unknown --method: {method!r} (use 'dense', 'hybrid' or 'graph')")
+
+
+def filter_resolver_for(method: str):
+    """The filter parser matching a retriever, so the eval can judge the filters it applies.
+
+    Only hybrid parses metadata filters out of the question; dense and graph apply none, so
+    they get a resolver returning {} and filter_outcome reports "none" for every question.
+    """
+    if method == "hybrid":
+        from retrieval import resolve_filters
+
+        return resolve_filters
+
+    def no_filters(question, context=""):
+        return {}
+
+    return no_filters
 
 
 def mean(xs: list[float]) -> float:
@@ -151,14 +177,14 @@ def append_row(path: Path, header: list[str], rows: list[list]) -> None:
                 for row in existing[1:]
             ]
             with open(path, "w", newline="", encoding="utf-8") as f:
-                writer = csv.writer(f)
+                writer = csv.writer(f, lineterminator=LF)
                 writer.writerow(header)
                 writer.writerows(migrated)
             print(f"[migrated {path.name} to the new {len(header)}-column header — {len(migrated)} old rows padded]")
 
     is_new = not path.exists()
     with open(path, "a", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator=LF)
         if is_new:
             writer.writerow(header)
         writer.writerows(rows)
@@ -179,13 +205,7 @@ def main() -> None:
     retrieve = get_retriever(args.method)
     collection = rag.get_chroma_collection()
 
-    # The filters the hybrid retriever will apply, recomputed here so the eval can
-    # judge them. Only hybrid parses filters; dense/graph report "none".
-    if args.method == "hybrid":
-        from retrieval import resolve_filters
-    else:
-        def resolve_filters(question, context=""):
-            return {}
+    resolve_filters = filter_resolver_for(args.method)
 
     recalls: list[float] = []
     rrs: list[float] = []
@@ -267,7 +287,7 @@ def main() -> None:
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     detail_path = RUNS_DIR / f"{stamp}_{args.method}_k{args.k}_n{n_chunks}.csv"
     with open(detail_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(per_question[0]))
+        writer = csv.DictWriter(f, fieldnames=list(per_question[0]), lineterminator=LF)
         writer.writeheader()
         writer.writerows(per_question)
     print(f"\nper-question detail -> {detail_path.relative_to(ROOT)}   (sort by recall_at_k for failure analysis)")

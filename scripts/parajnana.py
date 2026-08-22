@@ -15,6 +15,11 @@ Commands (typed instead of a question):
     /novelty          toggle holding back verses already cited this session
     /clear            forget the conversation so far and start fresh
     /exit, /quit      leave (Ctrl+C / Ctrl+D also work)
+
+Both output streams are re-opened as UTF-8 before rich's Console is constructed. Windows
+defaults stdout to cp1252, which cannot encode the Devanagari banner or the "·"
+separators, and without the reconfigure the REPL dies with UnicodeEncodeError on its very
+first print.
 """
 
 import math
@@ -23,9 +28,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-# Windows defaults stdout to cp1252, which cannot encode the Devanagari banner or the
-# "·" separators — without this the REPL dies with UnicodeEncodeError on its very first
-# print. Must happen before rich's Console is constructed.
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -45,19 +47,32 @@ BANNER = r"""
 [dim]a conversation with the Bhagavad Gita[/]
 """
 
-# Hybrid (dense + BM25 fused with RRF) always. Passed explicitly to the dispatcher on
-# every call so a stray RETRIEVAL_METHOD in the environment cannot quietly downgrade the
-# chat to dense — or select "graph", which is still stubs in src/graph_retrieval.py.
-RETRIEVAL_METHOD = "hybrid"
+EMPTY_CELL = "—"
 
-# Chunking is one document per (verse, commentator), so a top_k of 5 can come back
-# as five commentaries on a single verse — repetitive context for the generator.
-# The REPL asks the retriever for a bigger pool and then thins it down for display
-# and generation. This is presentation, not ranking: see select_diverse_verses().
-# One commentary per verse by default: five slots filled by five DIFFERENT verses
-# reads like an answer, five commentaries on one verse reads like a stuck record.
+RETRIEVAL_METHOD = "hybrid"
+"""Dense + BM25 fused with RRF, passed explicitly to the dispatcher on every call.
+
+Passing it explicitly is the point: a stray RETRIEVAL_METHOD in the environment would
+otherwise quietly downgrade the chat to dense, or select "graph", which is still stubs in
+src/graph_retrieval.py.
+"""
+
 DEFAULT_MAX_PER_VERSE = 0
+"""Passages allowed per verse before the rest are demoted; 0 turns the cap off.
+
+Chunking is one document per (verse, commentator), so a top_k of 5 can come back as five
+commentaries on a single verse — repetitive context for the generator. Five slots filled
+by five DIFFERENT verses read like an answer; five commentaries on one verse read like a
+stuck record. The cap is presentation, not ranking — nothing is ever re-scored, see
+select_passages() — and it is tunable per session with /diverse.
+"""
+
 DEFAULT_POOL_MULTIPLIER = 6
+"""Over-fetch factor: the retriever is asked for top_k x this before thinning.
+
+Thinning can only discard, so the candidate pool has to be larger than top_k or capping
+per verse would simply return fewer passages than the user asked for.
+"""
 
 
 def load_collection():
@@ -80,34 +95,36 @@ def select_passages(
     Nothing is ever re-scored: chunks are sorted into tiers and taken in the
     retriever's own rank order within each tier.
 
-        tier 0  a verse not yet cited this session, still under the per-verse cap
-        tier 1  a verse already cited in an earlier turn
-        tier 2  a chunk over the per-verse cap
+        unseen        a verse not yet cited this session, still under the per-verse cap
+        already_cited a verse already cited in an earlier turn
+        over_cap      a chunk over the per-verse cap
 
-    Tier 0 first is what stops two verses answering every question in a session.
-    Tiers 1 and 2 are padding, not exclusions — a narrow query ("Shankara on
+    Unseen first is what stops two verses answering every question in a session.
+    The other two tiers are padding, not exclusions — a narrow query ("Shankara on
     18.66") legitimately has one verse, and starving it would be worse than
-    repeating. They are only reached when tier 0 cannot fill top_k.
+    repeating. They are only reached when the unseen tier cannot fill top_k.
 
-    prefer_unseen=False collapses tier 1 into tier 0, for turns that are ABOUT a
+    prefer_unseen=False collapses already_cited into unseen, for turns that are ABOUT a
     verse already discussed — there, repeating it is the correct answer.
     """
     cited_verses = cited_verses or set()
-    tiers: tuple[list[dict], list[dict], list[dict]] = ([], [], [])
+    unseen: list[dict] = []
+    already_cited: list[dict] = []
+    over_cap: list[dict] = []
     counts: dict[str, int] = {}
 
     for hit in hits:
         verse_id = str(hit["meta"].get("_id", "?"))
-        already = counts.get(verse_id, 0)
-        counts[verse_id] = already + 1
-        if max_per_verse > 0 and already >= max_per_verse:
-            tiers[2].append(hit)
+        taken_for_verse = counts.get(verse_id, 0)
+        counts[verse_id] = taken_for_verse + 1
+        if max_per_verse > 0 and taken_for_verse >= max_per_verse:
+            over_cap.append(hit)
         elif prefer_unseen and verse_id in cited_verses:
-            tiers[1].append(hit)
+            already_cited.append(hit)
         else:
-            tiers[0].append(hit)
+            unseen.append(hit)
 
-    return (tiers[0] + tiers[1] + tiers[2])[:top_k]
+    return (unseen + already_cited + over_cap)[:top_k]
 
 
 def render_sources(hits: list[dict]) -> Table:
@@ -137,11 +154,11 @@ def render_sources(hits: list[dict]) -> Table:
             str(meta.get("_id", "?")),
             str(meta.get("commentator", "?")),
             hit.get("found_by", "dense" if has_distance else "bm25"),
-            f"{distance:.3f}" if has_distance else "—",
+            f"{distance:.3f}" if has_distance else EMPTY_CELL,
         ]
         if fused:
             rrf_score = hit.get("rrf_score")
-            row.append(f"{rrf_score:.4f}" if rrf_score is not None else "—")
+            row.append(f"{rrf_score:.4f}" if rrf_score is not None else EMPTY_CELL)
         table.add_row(*row)
     return table
 
@@ -163,7 +180,41 @@ def print_help(max_per_verse: int, pool_multiplier: int, novelty: bool) -> None:
     )
 
 
+def is_about_an_earlier_verse(question: str) -> bool:
+    """True when the turn revisits ground already covered ("what about that one?", "explain 18.66").
+
+    Such a turn has to be allowed to return the same verse again, so novelty is suppressed
+    for it — holding back already-cited verses only makes sense on new ground.
+    """
+    return retrieval.is_reference_back(question) or "verse" in retrieval.parse_query_filters(question)
+
+
+def retrieve_candidates(collection, history: list[dict], question: str, pool_size: int) -> list[dict]:
+    """Retrieve the candidate pool for one chat turn.
+
+    Two different texts go in, on purpose. What gets EMBEDDED is the condensed query,
+    which carries the last CHAT_HISTORY_TURNS exchanges only when this turn actually
+    refers back — a self-contained question is embedded alone so the previous topic cannot
+    drag retrieval back to its verses. The raw question is passed separately because hard
+    metadata filters must come from THIS turn only.
+    """
+    return retrieval.retrieve(
+        collection,
+        retrieval.conversational_query(history, question),
+        pool_size,
+        method=RETRIEVAL_METHOD,
+        question=question,
+        context=retrieval.filter_context(history),
+    )
+
+
 def main() -> None:
+    """Run the read-eval-print loop until the user leaves.
+
+    cited_verses is every verse the session has already put in front of the user.
+    Retrieval is stateless and will happily return the same top verse for four related
+    questions in a row; that set is the only memory that stops it.
+    """
     console.print(BANNER)
     collection = load_collection()
 
@@ -180,9 +231,6 @@ def main() -> None:
         console.print(f"[red]warning:[/] generation unavailable ({exc}) — set up your provider in .env")
 
     history: list[dict] = []
-    # Every verse the session has already put in front of the user. Retrieval is
-    # stateless and will happily return the same top verse for four related
-    # questions in a row; this is the only memory that stops it.
     cited_verses: set[str] = set()
     show_sources = True
     novelty = True
@@ -250,26 +298,10 @@ def main() -> None:
             console.print(f"[dim]unknown command: {question} (try /help)[/]\n")
             continue
 
-        # Carries the last CHAT_HISTORY_TURNS exchanges, but only when this turn actually
-        # refers back — a self-contained question is embedded alone so the previous topic
-        # cannot drag retrieval back to its verses.
-        retrieval_query = retrieval.conversational_query(history, question)
-        # Over-fetch, then thin per verse, so top_k counts distinct-ish verses rather
-        # than commentaries on one verse. Rank order from the retriever is preserved.
-        pool_size = top_k * pool_multiplier if max_per_verse > 0 or novelty else top_k
-        # A turn that is ABOUT an earlier verse ("what about that one?", "explain 18.66")
-        # must be allowed to return it again — novelty only applies to new ground.
-        revisiting = retrieval.is_reference_back(question) or "verse" in retrieval.parse_query_filters(question)
-        # question= is passed separately from the condensed retrieval_query: the condensed
-        # text is what we embed, but hard metadata filters must come from THIS turn only.
-        candidates = retrieval.retrieve(
-            collection,
-            retrieval_query,
-            pool_size,
-            method=RETRIEVAL_METHOD,
-            question=question,
-            context=retrieval.filter_context(history),
-        )
+        thins_the_pool = max_per_verse > 0 or novelty
+        pool_size = top_k * pool_multiplier if thins_the_pool else top_k
+        revisiting = is_about_an_earlier_verse(question)
+        candidates = retrieve_candidates(collection, history, question, pool_size)
         hits = select_passages(
             candidates, top_k, max_per_verse, cited_verses, prefer_unseen=novelty and not revisiting
         )

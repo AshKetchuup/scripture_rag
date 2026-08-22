@@ -1,3 +1,12 @@
+"""Hybrid retrieval: dense (bge/Chroma) + sparse (BM25) fused with RRF, under filters.
+
+Three regexes recognise a verse reference, in decreasing specificity:
+VERSE_REF_RE matches "BG2.47", "2.47" and "2:47" — the optional BG prefix matters because
+ids look like "BG2.47" and \\b never fires between the "G" and the "2". CHAPTER_VERSE_RE
+matches "chapter 4 verse 7" and "ch. 4, v. 7". CHAPTER_ONLY_RE matches a bare "chapter 14",
+which is a looser but still usable constraint.
+"""
+
 from __future__ import annotations
 
 import os
@@ -9,12 +18,8 @@ from rank_bm25 import BM25Okapi
 
 import embeddings as rag
 
-# "BG2.47", "2.47", "2:47" — the optional BG prefix matters because ids look like
-# "BG2.47" and \b never fires between the "G" and the "2".
 VERSE_REF_RE = re.compile(r"\b(?:bg\s*)?(\d{1,2})\s*[.:]\s*(\d{1,3})\b")
-# "chapter 4 verse 7", "ch. 4, v. 7"
 CHAPTER_VERSE_RE = re.compile(r"\bch(?:apter|\.)?\s*(\d{1,2})\b\D{0,12}?\bv(?:erse|\.)?\s*(\d{1,3})\b")
-# "chapter 14" with no ve rse — still a usable (looser) constraint
 CHAPTER_ONLY_RE = re.compile(r"\bchapter\s*(\d{1,2})\b")
 
 COMMENTATOR_ALIASES = {
@@ -36,9 +41,6 @@ COMMENTATOR_ALIASES = {
     "sivananda": "siva",
     "swami sivananda": "siva",
 }
-# Match on word boundaries so "sivananda" isn't found inside an unrelated word.
-# Alias length is kept so that, at the SAME position in the text, "abhinavagupta"
-# beats "abhinav" — see last_commentator() for why position now outranks length.
 _ALIAS_PATTERNS = [
     (re.compile(rf"\b{re.escape(alias)}\w*"), len(alias), canonical)
     for alias, canonical in COMMENTATOR_ALIASES.items()
@@ -48,8 +50,7 @@ _bm25_index: BM25Okapi | None = None
 _bm25_documents: list[rag.Document] | None = None
 _bm25_signature: tuple | None = None
 
-
-TOKENIZER_VERSION = "fold-v1"  # bump on any tokenize()/fold_diacritics() change
+TOKENIZER_VERSION = "fold-v1"
 
 
 def fold_diacritics(text: str) -> str:
@@ -68,8 +69,9 @@ def fold_diacritics(text: str) -> str:
     latin_base = False
     for char in unicodedata.normalize("NFKD", text):
         if unicodedata.combining(char):
-            if not latin_base:
-                folded.append(char)  # e.g. Devanagari virama — structural, keep it
+            is_structural_mark = not latin_base
+            if is_structural_mark:
+                folded.append(char)
             continue
         latin_base = char.isascii() and char.isalpha()
         folded.append(char)
@@ -105,13 +107,14 @@ def get_bm25_index(collection=None) -> tuple[BM25Okapi, list[rag.Document]]:
     Pass the Chroma collection to mirror the dense index; without one it falls
     back to loading data/raw. The cache is keyed on the source + chunk count, so
     re-indexing the collection rebuilds instead of serving a stale index.
+
+    TOKENIZER_VERSION is part of that key because changing tokenize() changes every
+    posting list without changing the document count, so a count-only key would happily
+    serve a stale index. Bump TOKENIZER_VERSION whenever tokenize() or fold_diacritics()
+    changes; it matters more once the index is cached to disk (see docs/ROADMAP.md).
     """
     global _bm25_index, _bm25_documents, _bm25_signature
 
-    # TOKENIZER_VERSION is part of the key: changing tokenize() changes every posting
-    # list, but not the document count, so a count-only key would happily serve a stale
-    # index. Bump it whenever tokenize()/fold_diacritics() changes — this matters more
-    # once the index is cached to disk (see docs/ROADMAP.md).
     if collection is not None:
         signature = ("chroma", collection.name, collection.count(), TOKENIZER_VERSION)
     else:
@@ -153,6 +156,9 @@ def last_commentator(text: str) -> str | None:
     "abhinav" that starts at the same offset. The old version broke out of a
     length-sorted loop, which made the winner depend on how long the alias was
     rather than where it appeared — arbitrary the moment a query named two people.
+
+    Aliases are matched on a word boundary so "sivananda" is not found inside an
+    unrelated word.
     """
     candidates = [
         (match.start(), alias_length, canonical)
@@ -187,37 +193,19 @@ def parse_query_filters(query: str) -> dict:
     return filters
 
 
-# (chapter, verse) is resolved as ONE unit — inheriting a chapter from the live
-# question and a verse from three turns ago would fabricate a citation nobody asked for.
 LOCATION_FIELDS = ("chapter", "verse")
 
-
-# A question that stands on its own must not inherit the previous turn's verse. With
-# only the gap-filling rule below, "chapter 18 verse 66" pinned EVERY later question to
-# BG18.66 — a question naming no verse has all gaps, so it inherited everything and the
-# retriever returned one stale chunk forever. Inheritance is for references BACK.
-# Deictics only: a phrase that can ONLY be read as pointing at what was just said.
-# Bare pronouns are deliberately absent — "his" in "what does Krishna say about his
-# own divine nature?" refers to Krishna, not to the previous turn, so matching it
-# pinned every such question to the last verse mentioned. Pronouns are handled as
-# topicless words below instead: they signal a reference back only when the question
-# raises no topic of its own. "the same" likewise needs a discourse noun after it,
-# or "they hit the same difficulty" would inherit.
 ANAPHOR_RE = re.compile(
     r"\b(?:that|this|these|those|the\s+same)\s+"
     r"(?:verse|chapter|passage|commentary|commentator|teaching|line|one|point|idea)s?\b"
     r"|\babout\s+(?:that|this|it)\b"
 )
 
-# Pronouns with no antecedent in the question itself. Topicless, not anaphoric: "what
-# does he say?" leans on the previous turn, "what does he say about anger?" does not.
 PRONOUNS = {
     "he", "him", "his", "she", "her", "hers", "they", "them", "their", "it", "its",
     "that", "this", "these", "those", "same",
 }
 
-# Words that carry no topic of their own, so "what about Ramanuja?" still counts as a
-# reference back while "what does the Gita say about anger?" does not.
 TOPIC_STOPWORDS = {
     "a", "about", "an", "and", "any", "are", "as", "ask", "at", "be", "by", "can", "chapter",
     "commentary", "commentator", "did", "do", "does", "explain", "for", "from", "gita", "has",
@@ -234,6 +222,22 @@ def is_reference_back(question: str) -> bool:
     Two signals: an explicit anaphor ("what about THAT verse?"), or no topic words at
     all once stopwords, pronouns and the commentator's name are removed ("what about
     Ramanuja?" -> nothing left, so it must mean the verse we were on).
+
+    This gate exists because gap-filling inheritance alone was far too eager. A question
+    naming no verse has ALL gaps, so "chapter 18 verse 66" pinned every later question to
+    BG18.66 and the retriever returned one stale chunk for the rest of the session.
+    Inheritance is for references BACK, so ANAPHOR_RE matches deictics only: phrases that
+    can ONLY be read as pointing at what was just said.
+
+    ANAPHOR_RE deliberately excludes bare pronouns. "his" in "what does Krishna say about
+    his own divine nature?" refers to Krishna, not to the previous turn, and matching it
+    pinned every such question to the last verse mentioned. Pronouns are instead treated as
+    topicless words via PRONOUNS, so they signal a reference back only when the question
+    raises no topic of its own. "the same" likewise requires a discourse noun after it, or
+    "they hit the same difficulty" would inherit.
+
+    TOPIC_STOPWORDS carry no topic of their own, which is what makes "what about Ramanuja?"
+    count as a reference back while "what does the Gita say about anger?" does not.
     """
     lowered = question.lower()
     if ANAPHOR_RE.search(lowered):
@@ -315,8 +319,8 @@ def matches_filters(metadata: dict, filters: dict) -> bool:
     return all(metadata.get(field) == value for field, value in filters.items())
 
 
-RRF_K = 60  # rank-fusion damping: flattens the gap between rank 1 and rank 2
-CANDIDATE_POOL_MULTIPLIER = 4  # each leg fetches this many x top_k before fusing
+RRF_K = 60
+CANDIDATE_POOL_MULTIPLIER = 4
 
 
 def dense_candidates(collection, query: str, pool: int, where: dict | None) -> tuple[list[str], dict[str, float]]:
@@ -326,13 +330,16 @@ def dense_candidates(collection, query: str, pool: int, where: dict | None) -> t
     function attached, so query_texts= would use Chroma's default 384-dim model
     against these 768-dim bge vectors. embed_query (not embed_texts) also applies
     bge's asymmetric query instruction prefix; documents are indexed without it.
+
+    Only distances are requested: text and metadata are re-materialized from the BM25
+    corpus, which is the same chunk set, so fetching them twice would be wasted transfer.
     """
     query_vector = rag.embed_query(query)
     results = collection.query(
         query_embeddings=[query_vector],
         n_results=min(pool, collection.count()),
         where=where,
-        include=["distances"],  # text/metadata are re-materialized from the BM25 corpus
+        include=["distances"],
     )
     ids = results["ids"][0]
     distances = (results.get("distances") or [[]])[0]
@@ -363,6 +370,9 @@ def reciprocal_rank_fusion(ranked_id_lists: list[list[str]], k: int = RRF_K) -> 
     Rank-based, so it needs no score normalization between a cosine distance and
     an unbounded BM25 score. Iterates the UNION of ids once — a doc present in
     both legs must be counted once per leg, not once per appearance.
+
+    k damps the fusion, flattening the gap between rank 1 and rank 2 so that agreement
+    across legs matters more than one leg's confidence. RRF_K = 60 is the standard default.
     """
     ranks_by_leg = [{doc_id: rank for rank, doc_id in enumerate(ids, start=1)} for ids in ranked_id_lists]
     fused: dict[str, float] = {}
@@ -395,6 +405,14 @@ def retrieve_hybrid(
     separate from `query` on purpose: parse_query_filters takes the last mention in
     a string, and `query` ends with the assistant's prose, so any verse the model
     named in passing hijacked the filter. Pass prior USER turns instead.
+
+    Each leg fetches CANDIDATE_POOL_MULTIPLIER x top_k candidates (at least 50) before
+    fusing, so that a chunk ranked outside one leg's top_k can still be rescued by the
+    other. Fusing only the final top_k would discard exactly the disagreements RRF exists
+    to resolve.
+
+    A fused id missing from the BM25 corpus means the collection changed under us
+    mid-query, so it is skipped rather than reported with empty text.
     """
     filters = resolve_filters(
         question if question is not None else query,
@@ -412,7 +430,7 @@ def retrieve_hybrid(
     hits = []
     for doc_id, rrf_score in reciprocal_rank_fusion([dense_ids, sparse_ids]):
         document = documents_by_id.get(doc_id)
-        if document is None:  # collection changed under us mid-query
+        if document is None:
             continue
         in_dense, in_sparse = doc_id in dense_set, doc_id in sparse_set
         hits.append(
@@ -430,11 +448,6 @@ def retrieve_hybrid(
     return hits
 
 
-# ----------------------------------------------------------------------------
-# Dispatcher — the single retrieval entry point the CLI / API / UI all call, so
-# switching methods is one env var instead of an edit in four files.
-# RETRIEVAL_METHOD = hybrid (default) | dense | graph
-# ----------------------------------------------------------------------------
 def retrieve(
     collection,
     query: str,
@@ -443,10 +456,17 @@ def retrieve(
     question: str | None = None,
     context: str | None = None,
 ) -> list[dict]:
-    """Route to a retriever. `method` wins; otherwise re-read RETRIEVAL_METHOD from the
-    environment on EVERY call, so parajnana's /method command takes effect by rewriting
-    os.environ. (It previously defaulted to "hybrid" as a parameter and never consulted
-    the env at all, which made /method silently a no-op.)"""
+    """The single retrieval entry point for the CLI, API, UI and eval harness.
+
+    Switching retriever is therefore one env var rather than an edit in four callers:
+    RETRIEVAL_METHOD = hybrid (default) | dense | graph.
+
+    An explicit `method` argument always wins. Otherwise RETRIEVAL_METHOD is read from the
+    environment on EVERY call rather than bound once at import, so a caller that changes it
+    at runtime takes effect immediately. Callers that must not be downgraded by a stray
+    environment variable pass `method` explicitly — app/chat.py and scripts/parajnana.py
+    both pin "hybrid" that way.
+    """
     method = (method or os.getenv("RETRIEVAL_METHOD", "hybrid")).lower()
     if method == "dense":
         return rag.retrieve(collection, query, top_k)

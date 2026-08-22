@@ -17,16 +17,22 @@ import sys
 MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-base-en-v1.5")
 CACHE = os.getenv("MODEL_CACHE_DIR") or None
 
+WARMUP_TEXT = "warm up"
+
 
 def main() -> int:
+    """Fetch the weights and prove it by embedding once.
+
+    The embed call is the whole point of the script, not a smoke test: constructing
+    TextEmbedding may defer the download, and a build that only *looks* like it cached
+    the model is worse than no prefetch at all.
+    """
     from fastembed import TextEmbedding
 
     print(f"[prefetch] {MODEL} -> {CACHE or 'fastembed default cache'}", flush=True)
     embedder = TextEmbedding(model_name=MODEL, cache_dir=CACHE)
 
-    # Actually embed: constructing TextEmbedding may defer the download, and a build
-    # that only *looks* like it cached the model is worse than no prefetch at all.
-    vector = next(iter(embedder.embed(["warm up"])))
+    vector = next(iter(embedder.embed([WARMUP_TEXT])))
     print(f"[prefetch] ok — {len(vector)} dims", flush=True)
     return 0
 

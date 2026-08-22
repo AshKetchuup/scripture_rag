@@ -15,10 +15,18 @@ after adding bge's asymmetric query prefix (`embed_query`) and diacritic folding
 `tokenize()`. Note dense+prefix ≈ hybrid+prefix on OVERALL recall — most of the original
 BM25 gain was compensating for the missing query prefix. BM25 still owns `verse-ref` and
 `sanskrit-term`, so keep it, but re-check `leg_attribution` before claiming hybrid's value.
+**Deployed:** Dockerised FastAPI + baked Chroma index → Cloud Run / Railway; Next.js
+front end in `web/`; streaming chat via `app/chat.py`. CI (`.github/workflows/ci.yml`)
+runs the retrieval eval on every push and **fails the build** below
+`--min-recall 0.34 --min-mrr 0.32` (`scripts/eval_gate.py`). Retrieval eval needs no
+LLM, so the gate is fast, free and deterministic.
+
 **Next: implement the Week-3 hybrid diagnostic stubs** in `eval/metrics.py`
 (`first_hit_rank`, `leg_attribution`, `filter_outcome`) — plumbing + specs are ready,
-their `results.csv` columns are blank until then. Then Week 4 = graph retrieval
-(`src/graph_retrieval.py` is all stubs).
+their `results.csv` columns are blank until then (the runner prints which are missing).
+Then Week 4 = graph retrieval (`src/graph_retrieval.py` is all stubs, `CONCEPT_LEXICON`
+is an empty dict). Per `docs/GRAPH_RETRIEVAL.md` sequencing, the multi-value commentator
+filter and concept lexicon come BEFORE the graph.
 
 **Graph retrieval (Week 4) lecture + plan → `docs/GRAPH_RETRIEVAL.md`.** Measured
 finding: comparison questions fail because `parse_query_filters` returns a SINGLE
@@ -51,8 +59,17 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
   `GEMINI_API_KEY` silently shadowed the working one. Ship no `.env` when deploying.
 
 ## Files
-- `src/embeddings.py` — the whole pipeline (load, embed, index, retrieve, generate)
-- `scripts/ask.py` — CLI · `app/api.py` — FastAPI (`/ask`, `/health`) · `app/ui.py` — Streamlit
+- `src/embeddings.py` — pipeline core (load, chunk, embed, index, dense retrieve, generate)
+- `src/retrieval.py` — hybrid retrieval: BM25, RRF, filter parsing/inheritance, `retrieve()`
+  dispatcher (`RETRIEVAL_METHOD` = `hybrid` | `dense` | `graph`)
+- `src/graph_retrieval.py`, `src/build_graph.py` — **all stubs** (Week 4)
+- `eval/` — `golden.jsonl` (40 Qs, field is `category`), `metrics.py` (3 stubs left),
+  `run.py`, `results.csv` + `by_category.csv` (join on `run_id`), `runs/` per-question detail
+- `app/api.py` FastAPI (`/ask`, `/health`) · `app/chat.py` streaming · `app/ratelimit.py`
+  · `app/ui.py` Streamlit · `scripts/ask.py` CLI · `scripts/parajnana.py` rich REPL
+- `scripts/build_index.py` — index build used by `docker build`; `scripts/eval_gate.py` — CI gate
+- `web/` — Next.js front end · `Dockerfile`, `cloudbuild.yaml`, `railway.json`, `DEPLOY.md`
+- `docs/ROADMAP.md` (speed/quality/deploy/LLMOps) · `docs/GRAPH_RETRIEVAL.md` (Week 4 spec)
 - `README.md` — run steps · `.env.example` — config template
 
 ## Environment gotchas (IMPORTANT)
@@ -62,6 +79,20 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
   (bge + Ollama) runs on a personal laptop — fully local, no keys.**
 - The container **wipes `.venv`** on reset. Rebuild: `uv venv --clear && uv pip install -r requirements.txt`
 - Switching embedding model changes vector dims → `rm -rf data/processed/chroma` before re-running.
+- **Working on the Windows/OneDrive checkout (`/mnt/c/...`, a `v9fs` mount):** Windows
+  tooling once rewrote every tracked file to CRLF, producing a phantom 605-insertion /
+  605-deletion diff on ~778 files that was byte-identical after stripping CR. `.gitattributes`
+  now pins `* text=auto eol=lf`, so don't "fix" it by changing `core.autocrlf`. Diagnose with
+  `git ls-files --eol` (want `i/lf w/lf`) and `git diff --ignore-cr-at-eol --exit-code`.
+  On this mount `git status` also reports stale ` M` entries that `git diff` does not —
+  `git diff` and `git ls-files -s` vs `git hash-object` are authoritative; `git add -A`
+  refreshes the index and clears the noise. Both venvs self-ignore (uv writes `.gitignore`
+  with `*`), so `.venv-win` (544MB) is never a commit risk.
+- **A partial Chroma index no longer counts as complete.** `index_documents()` compares
+  `collection.count()` to `len(documents)`, resumes only the missing ids, and RAISES if it
+  ends short — previously any `count > 0` meant "done", so an interrupted build silently
+  served a short index (`partial-index-2688`: recall@5 0.2271 vs 0.2875) and `docker build`
+  baked it into the image.
 
 ## Working agreement (roadmap's "slop vs skill")
 Owner writes the **brains by hand**: chunking design, retrieval logic, prompt, and
@@ -72,7 +103,9 @@ boilerplate, ingestion glue, data munging. Do NOT write the metric functions for
 `NotImplementedError` and guide instead.
 
 ## Week 2 (eval harness) — done, kept for reference
-- `eval/golden.jsonl`: `{id, question, expected_verse_ids, theme}` (~40 → 150)
+- `eval/golden.jsonl`: `{id, question, expected_verse_ids, category}` (40 → 150; the field
+  is `category`, not `theme`). Thin where it matters: `verse-ref` n=1, `commentator-filter`
+  n=2, `sanskrit-term` n=4 — per-category means below ~10 are noise.
 - `recall@k` + `MRR` by hand (dedupe to unique verse ids — 5 chunks/verse)
 - runner → `eval/results.csv` with config labels → **baseline**
 - Read: hamel.dev/blog · docs.ragas.io

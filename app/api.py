@@ -2,7 +2,8 @@
 Minimal FastAPI service for the Bhagavad Gita RAG.
 
     uvicorn app.api:app --reload --port 8000
-    # then: open http://localhost:8000/docs  (interactive)
+
+Then open http://localhost:8000/docs for the interactive API browser.
 
 Endpoints:
     GET  /health            -> readiness + chunk count
@@ -12,6 +13,14 @@ Endpoints:
 The persisted Chroma index, the ONNX embedding model and the in-memory BM25 index
 are all loaded during startup (see warm_up), so /health only reports ready once a
 question can be answered without a ~10s stall.
+
+Configuration:
+    CORS_ORIGINS  comma-separated browser origins allowed to call this API. The default
+                  covers the Next.js dev server, which runs on a different origin than
+                  uvicorn and would otherwise be blocked.
+
+The rate limiter is registered after the CORS middleware so that a 429 response still
+carries the CORS headers the browser needs in order to read it.
 """
 
 import os
@@ -30,22 +39,24 @@ from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
+DEFAULT_CORS_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Runs before the server accepts traffic, so a platform health check gates
-    # rollout on a warm process instead of a listening socket.
+    """Warm the process before the server accepts traffic.
+
+    A platform health check then gates rollout on a process that can already answer a
+    question, rather than on a merely listening socket.
+    """
     warm_up()
     yield
 
 
 app = FastAPI(title="Scripture RAG — Bhagavad Gita", lifespan=lifespan)
 
-# The Next.js dev server runs on a different origin; override with CORS_ORIGINS.
 CORS_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
-    if origin.strip()
+    origin.strip() for origin in os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",") if origin.strip()
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -53,8 +64,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-# Caps the endpoints that spend Gemini quota. Registered after CORS so a 429 still
-# carries the CORS headers the browser needs to read it.
 app.middleware("http")(ratelimit.middleware)
 
 _collection = None
@@ -67,14 +76,16 @@ def get_collection():
     Only reads data/raw when the store is EMPTY. It is a prebuilt, read-only artifact
     in a deployment, so parsing 719 JSON files on every boot bought nothing — and
     skipping it means the raw corpus need not ship in the image at all.
+
+    In production data/raw is .dockerignore'd, so an empty store cannot be rebuilt:
+    falling through would die on a missing directory. Raise there instead, naming the
+    build step that was skipped.
     """
     global _collection
     if _collection is None:
         _collection = rag.get_chroma_collection()
         if _collection.count() == 0:
             if rag.IS_PRODUCTION:
-                # data/raw is .dockerignore'd, so falling through would fail on a
-                # missing directory. Say what actually went wrong instead.
                 raise RuntimeError(
                     f"No index at {rag.CHROMA_PERSIST_DIR}. The image must be built with a "
                     "prebuilt Chroma index — run `python src/embeddings.py` before `docker build`."
@@ -103,9 +114,14 @@ class AskRequest(BaseModel):
 
 
 class Source(BaseModel):
+    """A retrieved chunk.
+
+    `distance` is None for a hit that only BM25 surfaced: it carries no dense distance,
+    and NaN is not valid JSON.
+    """
+
     id: str | None
     commentator: str | None
-    # None for a hit only BM25 surfaced (no dense distance); NaN isn't valid JSON.
     distance: float | None
 
 

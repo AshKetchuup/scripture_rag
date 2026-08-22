@@ -10,3 +10,5 @@ run_id,date,method,embed_model,k,n_chunks,n,recall_at_k,mrr,pct_correct_dense_on
 20260725-231245_dense_k5,2026-07-25T23:12:45,dense,BAAI/bge-base-en-v1.5,5,50,40,0.3833,0.3359,,,,,,,38.9,bge query prefix + diacritic folding
 20260725-231253_hybrid_k5,2026-07-25T23:12:53,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3854,0.3679,,,,,,,37.6,bge query prefix + diacritic folding
 20260726-135303_hybrid_k5,2026-07-26T13:53:03,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3854,0.3679,,,,,,,37.6,post-deploy-prep
+20260810-183335_hybrid_k5,2026-08-10T18:33:35,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3854,0.3679,,,,,,,37.6,regression check: CRLF sweep + index completeness fix
+20260810-220248_hybrid_k5,2026-08-10T22:02:48,hybrid,BAAI/bge-base-en-v1.5,5,50,40,0.3854,0.3679,,,,,,,37.6,"post-refactor: comments to docstrings, dead code removed"

@@ -1,0 +1,36 @@
+# Normalise text to LF in the repository AND on checkout.
+#
+# Windows/OneDrive tooling rewrote this whole tree to CRLF once already: every
+# tracked file showed as modified with a phantom diff (605 insertions / 605
+# deletions repo-wide) that was byte-identical after stripping CR. That makes
+# review impossible and would ship CRLF into the Docker image, where a CRLF
+# shebang or entrypoint fails at runtime. eol=lf pins both sides so it cannot
+# happen again regardless of the checkout platform or core.autocrlf.
+* text=auto eol=lf
+
+# Binary — must never be line-ending converted or diffed as text.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+*.onnx binary
+*.bin binary
+*.pkl binary
+*.gpickle binary
+*.sqlite3 binary
+*.zip binary
+*.gz binary
+
+# Generated / vendored: collapse these in diffs and exclude from language stats.
+# data/raw is the 719-verse upstream corpus (vedicscriptures dumps) — it is data,
+# not source, and it otherwise swamps every diff and the repo language breakdown.
+uv.lock                linguist-generated
+web/package-lock.json  linguist-generated
+data/raw/*.json        linguist-vendored

@@ -27,17 +27,20 @@ from fastapi.responses import JSONResponse
 REQUESTS = int(os.getenv("RATE_LIMIT_REQUESTS", "20"))
 WINDOW_SECONDS = float(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 
-# Only the endpoints that call the LLM. /health must stay free for probes.
 LIMITED_PATHS = ("/ask", "/chat/stream")
+
+MAX_TRACKED_CLIENTS = 4096
 
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
 def client_key(request: Request) -> str:
-    """Caller identity. Behind Cloud Run the peer is a Google proxy, so the real
-    client is the FIRST entry of X-Forwarded-For; later entries are appended by
-    intermediaries and the header is spoofable, so this is abuse-mitigation only,
-    never authentication."""
+    """Identify the caller a window is counted against.
+
+    Behind Cloud Run the peer address is a Google proxy, so the real client is the FIRST
+    entry of X-Forwarded-For; later entries are appended by intermediaries. The header is
+    spoofable, so this is abuse mitigation only, never authentication.
+    """
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded:
         return forwarded.split(",")[0].strip()
@@ -46,6 +49,16 @@ def client_key(request: Request) -> str:
 
 def is_limited(path: str) -> bool:
     return any(path.endswith(suffix) for suffix in LIMITED_PATHS)
+
+
+def _evict_idle_clients(now: float) -> None:
+    """Forget callers with nothing left in their window.
+
+    Without this a long-lived process accumulates one deque per IP that ever visited.
+    """
+    idle = [key for key, window in _hits.items() if not window or now - window[-1] > WINDOW_SECONDS]
+    for key in idle:
+        del _hits[key]
 
 
 def check(key: str, now: float | None = None) -> float | None:
@@ -61,11 +74,8 @@ def check(key: str, now: float | None = None) -> float | None:
         return WINDOW_SECONDS - (now - window[0])
 
     window.append(now)
-    # Drop idle callers so a long-lived process does not accumulate one deque per
-    # IP that ever visited.
-    if len(_hits) > 4096:
-        for stale in [k for k, v in _hits.items() if not v or now - v[-1] > WINDOW_SECONDS]:
-            del _hits[stale]
+    if len(_hits) > MAX_TRACKED_CLIENTS:
+        _evict_idle_clients(now)
     return None
 
 

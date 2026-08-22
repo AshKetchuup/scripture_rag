@@ -24,6 +24,18 @@ e.g. `ollama pull nomic-embed-text`), but fastembed is simpler for bulk.
 NOTE: fastembed / sentence-transformers download the model once from HuggingFace.
 In a FIREWALLED container use LOCAL_EMBED_BACKEND=hashing (offline, no download).
 main() degrades gracefully and prints retrieved sources if generation is unreachable.
+
+Two configuration decisions are load-bearing and were each paid for in debugging:
+
+.env vs the machine environment. Locally .env must win: without override=True a stale
+machine-level variable silently shadows it, which is how a revoked GEMINI_API_KEY in the
+Windows user environment masked the working key. In a deployment the opposite must hold,
+because the platform injects real env vars and no .env ships, so overriding would let a
+stray file beat injected config. APP_ENV=production (set in the Dockerfile) flips it.
+
+EMBEDDING_BATCH_SIZE. A local batch of 256 peaks at ~8 GB RSS, because attention is
+quadratic in the padded batch length, and that OOM-kills small CI runners. 32 peaks at
+~2.3 GB and is no slower, so CI overrides it explicitly.
 """
 
 import hashlib
@@ -38,14 +50,19 @@ import numpy as np
 from dotenv import load_dotenv
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
-# LOCALLY .env is the source of truth: without override a stale machine-level var
-# silently shadows it, which is how a revoked GEMINI_API_KEY in the Windows user
-# environment masked the working key here.
-# IN A DEPLOYMENT the opposite must hold — the platform injects real env vars and
-# no .env ships, so overriding would let a stray file beat the injected config.
-# APP_ENV=production (set in the Dockerfile) flips it.
 IS_PRODUCTION = os.getenv("APP_ENV", "").lower() in ("prod", "production")
 load_dotenv(override=not IS_PRODUCTION)
+
+
+def env_int(name: str, default: int) -> int:
+    """Integer from the environment, treating unset and blank alike as absent."""
+    raw = os.getenv(name, "").strip()
+    return int(raw) if raw else default
+
+
+def env_optional_int(name: str) -> int | None:
+    raw = os.getenv(name, "").strip()
+    return int(raw) if raw else None
 
 
 @dataclass
@@ -69,10 +86,6 @@ CHROMA_COLLECTION_NAME = os.getenv("COLLECTION_NAME", "gita")
 VERSE_TEXT_FIELDS = ["_id", "chapter", "verse", "transliteration"]
 COMMENTATOR_KEYS = ["raman", "sankar", "prabhu", "abhinav", "siva"]
 
-# The corpus stores commentators as truncated keys. Citing "(18.58, prabhu)" at a reader
-# is meaningless, and the model cannot reliably expand them ("sankar" is not Sankara the
-# demon-king). Resolve them once, here, and hand the model the real names.
-# Unaccented on purpose: these strings reach a Windows cp1252 console via ask.py.
 COMMENTATOR_NAMES = {
     "sankar": "Shankara",
     "raman": "Ramanuja",
@@ -82,7 +95,6 @@ COMMENTATOR_NAMES = {
 }
 DOCUMENT_METADATA_FIELDS = ["_id", "chapter", "verse"]
 
-# ---- providers ----
 EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", "local").lower()
 LOCAL_EMBED_BACKEND = os.getenv("LOCAL_EMBED_BACKEND", "fastembed").lower()
 CHAT_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
@@ -100,54 +112,40 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL_BY_PRO
 )
 CHAT_MODEL = os.getenv("LLM_MODEL") or DEFAULT_CHAT_MODEL_BY_PROVIDER.get(CHAT_PROVIDER, "llama3.1")
 
-# ---- asymmetric retrieval ----
-# bge-*-v1.5 is trained ASYMMETRICALLY: the QUERY gets an instruction prefix, the
-# document does NOT. Embedding both the same way (what this file used to do) puts the
-# query in the wrong mode and measurably costs recall — on the 40-question golden set,
-# dense recall@5 went 0.2875 -> 0.3833 just by adding the prefix. Documents stay
-# un-prefixed, so turning this on needs NO re-index.
-#
-# Other families use different conventions, and some prefix the DOCUMENT too:
-#   e5      "query: " / "passage: "        <- doc-side prefix means a full re-index
-#   nomic   "search_query: " / "search_document: "   <- same
-# Only bge is auto-enabled for that reason. Set QUERY_INSTRUCTION explicitly to opt in
-# for the others, and re-index with the matching document prefix if you do.
+
 def default_query_instruction(model: str) -> str:
+    """The query-side instruction prefix a model family expects, or "" if none.
+
+    bge-*-v1.5 is trained ASYMMETRICALLY: the QUERY carries an instruction prefix and the
+    document carries none. Embedding both the same way puts the query in document mode and
+    measurably costs recall — on the 40-question golden set, dense recall@5 went 0.2875 to
+    0.3833 from adding the prefix alone. Documents stay un-prefixed, so enabling it needs
+    no re-index.
+
+    Only bge is auto-enabled, because other families prefix the DOCUMENT too and switching
+    them on would silently invalidate an existing index: e5 uses "query: "/"passage: " and
+    nomic uses "search_query: "/"search_document: ". Set QUERY_INSTRUCTION explicitly to
+    opt in for those, and re-index with the matching document prefix when you do.
+    """
     return "Represent this sentence for searching relevant passages: " if "bge" in model.lower() else ""
 
 
 QUERY_INSTRUCTION = os.getenv("QUERY_INSTRUCTION", default_query_instruction(EMBEDDING_MODEL))
+EMBEDDING_DIMENSIONS: int | None = env_optional_int("EMBEDDING_DIMENSIONS")
 
-_embedding_dimensions_raw = os.getenv("EMBEDDING_DIMENSIONS", "").strip()
-EMBEDDING_DIMENSIONS: int | None = int(_embedding_dimensions_raw) if _embedding_dimensions_raw else None
-
-# A local batch of 256 peaks at ~8 GB RSS (attention is quadratic in the padded
-# batch length), which OOM-kills small CI runners; 32 peaks at ~2.3 GB and is no
-# slower. Override on memory-constrained machines.
 EMBEDDING_BATCH_SIZE_BY_PROVIDER = {"local": 256, "ollama": 64, "openai": 100}
-_embedding_batch_size_raw = os.getenv("EMBEDDING_BATCH_SIZE", "").strip()
-EMBEDDING_BATCH_SIZE = (
-    int(_embedding_batch_size_raw)
-    if _embedding_batch_size_raw
-    else EMBEDDING_BATCH_SIZE_BY_PROVIDER.get(EMBEDDING_PROVIDER, 128)
+EMBEDDING_BATCH_SIZE = env_int(
+    "EMBEDDING_BATCH_SIZE", EMBEDDING_BATCH_SIZE_BY_PROVIDER.get(EMBEDDING_PROVIDER, 128)
 )
 
-# Cap per-text length so hosted providers never exceed their input token limit
-# (OpenAI 8191 tok; Ollama embed models often ~2-8k). Local models auto-truncate.
 MAX_EMBED_CHARS_BY_PROVIDER = {"local": 20000, "ollama": 8000, "openai": 24000}
 MAX_EMBED_CHARS = MAX_EMBED_CHARS_BY_PROVIDER.get(EMBEDDING_PROVIDER, 20000)
 
-# 'hashing' backend: offline lexical embedding (hashed token counts, L2-normed).
-# No model download -> runs in firewalled envs. Crude vs neural, but a real
-# keyword baseline. Dim is configurable.
-HASHING_DIM = int(os.getenv("HASHING_DIM", "1024"))
-
-# None lets fastembed pick its default (a temp dir locally). The Dockerfile sets this
-# to a baked-in path so the image ships with the weights and never calls out at boot.
+HASHING_DIM = env_int("HASHING_DIM", 1024)
 MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR") or None
 
 CHROMA_INSERT_BATCH_SIZE = 500
-RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "5"))
+RETRIEVAL_TOP_K = env_int("RETRIEVAL_TOP_K", 5)
 
 GROUNDED_ANSWER_SYSTEM_PROMPT = (
     "You are a scholar of the Bhagavad Gita talking to someone who wants a real answer, "
@@ -203,15 +201,16 @@ GROUNDED_ANSWER_SYSTEM_PROMPT = (
 )
 
 
-# ----------------------------------------------------------------------------
-# Clients / models (all lazy — importing this module needs no keys or downloads)
-# ----------------------------------------------------------------------------
 def openai_compatible_client(provider: str):
-    """OpenAI SDK client pointed at the right endpoint: OpenAI cloud or local Ollama."""
+    """OpenAI SDK client pointed at the right endpoint: OpenAI cloud or local Ollama.
+
+    Clients and models are all constructed lazily, so importing this module needs no API
+    keys and triggers no model download. Ollama needs no real key, only its
+    OpenAI-compatible base URL.
+    """
     from openai import OpenAI
 
     if provider == "ollama":
-        # Ollama needs no real key; base URL is its OpenAI-compatible endpoint.
         return OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
     return OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
@@ -251,9 +250,6 @@ def local_embedder():
     return _local_embedder_singleton
 
 
-# ----------------------------------------------------------------------------
-# 1. Load raw verses -> one Document per (verse, commentator)
-# ----------------------------------------------------------------------------
 def field_value_to_text(value) -> str:
     if isinstance(value, str):
         return value
@@ -263,6 +259,11 @@ def field_value_to_text(value) -> str:
 
 
 def load_documents() -> list[Document]:
+    """One Document per (verse, commentator): the chunking unit the whole pipeline uses.
+
+    Ids are deterministic ("BG2.47::raman"), which is what lets an interrupted index
+    resume and what lets the BM25 and dense legs agree on the same chunk.
+    """
     documents = []
     for file_path in sorted(RAW_DATA_DIR.glob("*.json")):
         with open(file_path, "r", encoding="utf-8") as f:
@@ -295,10 +296,8 @@ def load_documents() -> list[Document]:
     return documents
 
 
-# ----------------------------------------------------------------------------
-# 2. Embed — local (fastembed / sentence-transformers / hashing), Ollama, or OpenAI
-# ----------------------------------------------------------------------------
 def is_retryable_error(exc: Exception) -> bool:
+    """True for rate-limit errors, which are worth backing off and retrying."""
     try:
         from google.genai.errors import ClientError
 
@@ -310,7 +309,12 @@ def is_retryable_error(exc: Exception) -> bool:
 
 
 def hash_embed(texts: list[str]) -> list[list[float]]:
-    """Offline lexical embedding: L2-normalized hashed token counts. No downloads."""
+    """Offline lexical embedding: L2-normalized hashed token counts. No downloads.
+
+    Selected by LOCAL_EMBED_BACKEND=hashing so the pipeline runs in a firewalled
+    environment that cannot reach HuggingFace. Crude next to a neural model, but a real
+    keyword baseline rather than a stub.
+    """
     vectors = []
     for text in texts:
         vector = np.zeros(HASHING_DIM, dtype=np.float32)
@@ -331,6 +335,12 @@ def hash_embed(texts: list[str]) -> list[list[float]]:
     reraise=True,
 )
 def embed_texts(texts: list[str], model: str = EMBEDDING_MODEL) -> list[list[float]]:
+    """Embed texts as DOCUMENTS. Queries must go through embed_query() instead.
+
+    Texts are truncated to MAX_EMBED_CHARS so hosted providers never exceed their input
+    token limit (OpenAI 8191 tokens; Ollama embedding models often 2-8k). Local models
+    truncate internally, so the cap is only a safeguard there.
+    """
     texts = [text[:MAX_EMBED_CHARS] for text in texts]
 
     if EMBEDDING_PROVIDER == "local":
@@ -343,26 +353,43 @@ def embed_texts(texts: list[str], model: str = EMBEDDING_MODEL) -> list[list[flo
         return [vector.tolist() for vector in embedder.embed(texts)]
 
     if EMBEDDING_PROVIDER in ("ollama", "openai"):
-        # dimensions is an OpenAI-only param (Ollama ignores/rejects it)
-        kwargs = {"dimensions": EMBEDDING_DIMENSIONS} if (EMBEDDING_DIMENSIONS and EMBEDDING_PROVIDER == "openai") else {}
+        supports_dimensions = EMBEDDING_DIMENSIONS and EMBEDDING_PROVIDER == "openai"
+        kwargs = {"dimensions": EMBEDDING_DIMENSIONS} if supports_dimensions else {}
         response = openai_compatible_client(EMBEDDING_PROVIDER).embeddings.create(model=model, input=texts, **kwargs)
         return [item.embedding for item in response.data]
 
     raise ValueError(f"EMBEDDING_PROVIDER='{EMBEDDING_PROVIDER}' unsupported. Use 'local', 'ollama', or 'openai'.")
 
 
-# ----------------------------------------------------------------------------
-# 3. Chroma: persistent collection; embed + store once, reuse after
-# ----------------------------------------------------------------------------
 def get_chroma_collection():
     client = chromadb.PersistentClient(path=str(CHROMA_PERSIST_DIR))
     return client.get_or_create_collection(name=CHROMA_COLLECTION_NAME, metadata={"hnsw:space": "cosine"})
 
 
 def index_documents(collection, documents: list[Document]) -> None:
-    if collection.count() > 0:
-        print(f"[index] Chroma already has {collection.count()} chunks — skipping embed/store.")
+    """Embed and store any chunks the collection is missing; verify it ends complete.
+
+    Completeness is measured against len(documents), never against zero. Treating any
+    "count > 0" as done counted a HALF-BUILT index as finished: an interrupted build then
+    served a short index silently (the partial-index-2688 row in eval/results.csv scored
+    recall@5 0.2271 against 0.2875 for the full 3576), and since the Dockerfile runs
+    scripts/build_index.py at build time, that degraded index was baked into the image.
+    So a partial index resumes, and a build that still ends short raises.
+
+    Resuming matches on doc_id, which deliberately does NOT rescue a changed embedding
+    model: those vectors have different dimensions and mixing them is worse than
+    rebuilding. Delete data/processed/chroma when switching models.
+    """
+    expected = len(documents)
+    stored = collection.count()
+    if stored == expected:
+        print(f"[index] Chroma already has all {stored} chunks — skipping embed/store.")
         return
+
+    if stored:
+        existing_ids = set(collection.get(include=[])["ids"])
+        documents = [document for document in documents if document.doc_id not in existing_ids]
+        print(f"[index] Chroma has {stored}/{expected} chunks — resuming the {len(documents)} missing.")
 
     label = EMBEDDING_PROVIDER if EMBEDDING_PROVIDER != "local" else f"local/{LOCAL_EMBED_BACKEND}"
     print(f"[index] Embedding {len(documents)} chunks with '{EMBEDDING_MODEL}' ({label}) ...")
@@ -382,12 +409,16 @@ def index_documents(collection, documents: list[Document]) -> None:
             documents=[document.get_content() for document in batch],
             metadatas=[document.metadata for document in batch],
         )
-    print(f"[index] Stored {collection.count()} chunks in {CHROMA_PERSIST_DIR}")
+
+    final = collection.count()
+    if final != expected:
+        raise RuntimeError(
+            f"Index incomplete: {final}/{expected} chunks in {CHROMA_PERSIST_DIR}. "
+            "Re-run to resume; do not ship or measure against a partial index."
+        )
+    print(f"[index] Stored {final} chunks in {CHROMA_PERSIST_DIR}")
 
 
-# ----------------------------------------------------------------------------
-# 4. Retrieve (embed query -> Chroma similarity search)
-# ----------------------------------------------------------------------------
 def embed_query(query: str) -> list[float]:
     """Embed a QUERY (not a document) — applies the asymmetric instruction prefix.
 
@@ -410,17 +441,26 @@ def retrieve(collection, query: str, top_k: int = RETRIEVAL_TOP_K) -> list[dict]
     ]
 
 
-# ----------------------------------------------------------------------------
-# 5. Generate (grounded answer with citations) — Ollama / OpenAI / Gemini
-# ----------------------------------------------------------------------------
+GENERATION_TEMPERATURE = 0.2
+
+
 def commentator_name(key: str | None) -> str:
-    """Storage key -> the name a reader recognises ('prabhu' -> 'Prabhupada')."""
+    """Storage key -> the name a reader recognises ('prabhu' -> 'Prabhupada').
+
+    The corpus stores truncated keys. Citing "(18.58, prabhu)" at a reader is meaningless,
+    and the model cannot reliably expand them on its own ("sankar" is not Sankara the
+    demon-king), so they are resolved here and the model is handed the real names. The
+    names are unaccented on purpose: they reach a Windows cp1252 console via ask.py.
+    """
     return COMMENTATOR_NAMES.get(key or "", key or "unknown")
 
 
 def format_context(hits: list[dict]) -> str:
-    """The passage block the model reads. Headed with the real commentator name so the
-    citations it writes are readable, and so it can tell whose reading is whose."""
+    """The passage block the model reads.
+
+    Headed with the real commentator name so the citations it writes are readable, and so
+    it can tell whose reading is whose.
+    """
     return "\n\n".join(
         f"[{hit['meta'].get('_id')} | {commentator_name(hit['meta'].get('commentator'))}]\n{hit['text']}"
         for hit in hits
@@ -431,23 +471,46 @@ def build_user_prompt(query: str, hits: list[dict]) -> str:
     return f"Passages:\n{format_context(hits)}\n\nQuestion: {query}\n\nAnswer:"
 
 
+def gemini_generation_config():
+    """Gemini puts the system prompt in config, not in the message list."""
+    from google.genai import types
+
+    return types.GenerateContentConfig(
+        system_instruction=GROUNDED_ANSWER_SYSTEM_PROMPT, temperature=GENERATION_TEMPERATURE
+    )
+
+
+def to_gemini_contents(messages: list[dict]):
+    """Chat messages -> Gemini `contents`, dropping the system turn and renaming roles.
+
+    Gemini calls the assistant role "model" and takes the system prompt separately, so the
+    leading system message is excluded here and supplied via gemini_generation_config().
+    """
+    from google.genai import types
+
+    return [
+        types.Content(
+            role="model" if message["role"] == "assistant" else "user",
+            parts=[types.Part(text=message["content"])],
+        )
+        for message in messages
+        if message["role"] != "system"
+    ]
+
+
 def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> str:
+    """Single-turn grounded answer. Ollama and OpenAI share an OpenAI-compatible endpoint."""
     user_prompt = build_user_prompt(query, hits)
 
     if CHAT_PROVIDER == "gemini":
-        from google.genai import types
-
         response = gemini_client().models.generate_content(
-            model=model,
-            contents=user_prompt,
-            config=types.GenerateContentConfig(system_instruction=GROUNDED_ANSWER_SYSTEM_PROMPT, temperature=0.2),
+            model=model, contents=user_prompt, config=gemini_generation_config()
         )
         return response.text
 
-    # ollama + openai are both OpenAI-compatible chat endpoints
     response = openai_compatible_client(CHAT_PROVIDER).chat.completions.create(
         model=model,
-        temperature=0.2,
+        temperature=GENERATION_TEMPERATURE,
         messages=[
             {"role": "system", "content": GROUNDED_ANSWER_SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
@@ -456,26 +519,21 @@ def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> st
     return response.choices[0].message.content
 
 
-# ----------------------------------------------------------------------------
-# 5b. Multi-turn chat — same grounded prompt, but carries prior turns as
-#     context and streams the answer as it's generated (used by parajnana).
-# ----------------------------------------------------------------------------
-CHAT_HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "3"))  # prior user+assistant pairs kept as context
-
-
-# An assistant turn is several paragraphs; a question is one line. Concatenating them
-# raw let three prior answers outweigh the live question ~50:1 in the embedding, so the
-# retriever kept answering the OLD topic. Keep prior questions whole (short and topical)
-# and quote only the opening of each answer.
-ASSISTANT_CONTEXT_CHARS = int(os.getenv("ASSISTANT_CONTEXT_CHARS", "240"))
+CHAT_HISTORY_TURNS = env_int("CHAT_HISTORY_TURNS", 3)
+ASSISTANT_CONTEXT_CHARS = env_int("ASSISTANT_CONTEXT_CHARS", 240)
 
 
 def condense_retrieval_query(history: list[dict], query: str, max_turns: int = CHAT_HISTORY_TURNS) -> str:
-    """Fold recent turns into the retrieval query so vague follow-ups ('what about that verse?')
-    still retrieve relevant passages, instead of embedding the latest message in isolation.
+    """Fold recent turns into the retrieval query so vague follow-ups ('what about that
+    verse?') still retrieve relevant passages, instead of embedding the latest message alone.
 
     The live query leads and prior turns trail as fading context — the point is to
     disambiguate this question, not to re-ask the previous ones.
+
+    Assistant turns are truncated to ASSISTANT_CONTEXT_CHARS because an answer is several
+    paragraphs while a question is one line. Concatenated raw, three prior answers
+    outweighed the live question roughly 50:1 in the embedding and the retriever kept
+    answering the OLD topic. Prior questions stay whole, being short and topical.
     """
     recent = history[-2 * max_turns :]
     parts = []
@@ -500,29 +558,20 @@ def build_chat_messages(history: list[dict], query: str, hits: list[dict]) -> li
 
 
 def generate_chat_answer_stream(history: list[dict], query: str, hits: list[dict], model: str = CHAT_MODEL):
-    """Multi-turn variant of generate_answer(): yields the answer text incrementally as it streams in."""
+    """Multi-turn variant of generate_answer(): yields the answer text as it streams in."""
     messages = build_chat_messages(history, query, hits)
 
     if CHAT_PROVIDER == "gemini":
-        from google.genai import types
-
-        contents = [
-            types.Content(role="model" if m["role"] == "assistant" else "user", parts=[types.Part(text=m["content"])])
-            for m in messages[1:]  # system prompt goes in system_instruction instead
-        ]
         stream = gemini_client().models.generate_content_stream(
-            model=model,
-            contents=contents,
-            config=types.GenerateContentConfig(system_instruction=GROUNDED_ANSWER_SYSTEM_PROMPT, temperature=0.2),
+            model=model, contents=to_gemini_contents(messages), config=gemini_generation_config()
         )
         for chunk in stream:
             if chunk.text:
                 yield chunk.text
         return
 
-    # ollama + openai are both OpenAI-compatible chat endpoints
     stream = openai_compatible_client(CHAT_PROVIDER).chat.completions.create(
-        model=model, temperature=0.2, messages=messages, stream=True
+        model=model, temperature=GENERATION_TEMPERATURE, messages=messages, stream=True
     )
     for chunk in stream:
         delta = chunk.choices[0].delta.content
@@ -531,8 +580,12 @@ def generate_chat_answer_stream(history: list[dict], query: str, hits: list[dict
 
 
 def require_generation_key() -> None:
+    """Fail fast with an actionable message when the configured provider needs a key.
+
+    Ollama is local and needs none.
+    """
     if CHAT_PROVIDER == "ollama":
-        return  # local, no key needed
+        return
     if CHAT_PROVIDER == "gemini":
         if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
             raise RuntimeError("GEMINI_API_KEY not set (needed for generation). Add it to .env.")
@@ -540,30 +593,41 @@ def require_generation_key() -> None:
         raise RuntimeError("OPENAI_API_KEY not set (needed for generation). Add it to .env.")
 
 
+DEMO_QUESTION = "As a student how can I learn subjects quickly, how do I concentrate"
+RULE_WIDTH = 72
+
+
 def main() -> None:
+    """Build the index if needed, then demonstrate one end-to-end question.
+
+    CI runs this as the index build step, so generation must never be required to succeed:
+    a missing key or an unreachable Ollama is reported and skipped, leaving the retrieved
+    sources as the useful output.
+    """
     documents = load_documents()
     print(f"[load] {len(documents)} chunks (verse × commentator)")
 
     collection = get_chroma_collection()
     index_documents(collection, documents)
 
-    query = ("As a student how can I learn subjects quickly, how do I concentrate")
-    hits = retrieve(collection, query)
-
+    hits = retrieve(collection, DEMO_QUESTION)
     print("\n--- retrieved sources ---")
     for hit in hits:
         metadata = hit["meta"]
         print(f"  {metadata.get('_id')} · {str(metadata.get('commentator')):8} (dist {hit['distance']:.3f})")
 
-    print("\n" + "=" * 72)
-    print("Q:", query)
-    print("=" * 72)
+    print("\n" + "=" * RULE_WIDTH)
+    print("Q:", DEMO_QUESTION)
+    print("=" * RULE_WIDTH)
     try:
         require_generation_key()
-        print(generate_answer(query, hits))
-    except Exception as exc:  # LLM unreachable (Ollama not running / firewalled) — retrieval already shown
+        print(generate_answer(DEMO_QUESTION, hits))
+    except Exception as exc:
         print(f"[generation skipped — {type(exc).__name__}: {str(exc)[:160]}]")
-        print("Retrieval works. For generation: run Ollama (`ollama serve` + `ollama pull llama3.1`), or set a cloud provider.")
+        print(
+            "Retrieval works. For generation: run Ollama (`ollama serve` + "
+            "`ollama pull llama3.1`), or set a cloud provider."
+        )
 
 
 if __name__ == "__main__":
