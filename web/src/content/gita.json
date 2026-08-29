@@ -1,0 +1,1234 @@
+{
+  "id": "gita",
+  "title": "The Beginner Path",
+  "subtitle": "Bhagavad Gītā · 18 chapters",
+  "kicker": "Begin here",
+  "description": "From Arjuna's collapse to the final instruction. Six stages, one short lesson at a time, every claim resting on a verse.",
+  "locked": false,
+  "jnanaReady": true,
+  "levels": [
+    {
+      "id": "the-field-of-dharma",
+      "name": "The field of dharma",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage I · Viṣāda",
+      "reference": "Gītā 1.1 to 1.27",
+      "summary": "Two armies, one chariot drawn between them, and the question that begins everything.",
+      "slides": [
+        {
+          "id": "opening",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "A battlefield, not a temple",
+            "body": "The Bhagavad Gītā does not open in a quiet place. It opens on Kurukshetra, a plain filled with two armies about to destroy each other. Cousins stand against cousins, teachers against students.\n\nThe first word of the whole poem is dharma. The blind king Dhritarashtra asks his minister Sanjaya what is happening on 'the field of dharma'. Everything that follows is an answer to that question: what is the right thing to do, here, where it is hardest to know?"
+          }
+        },
+        {
+          "id": "verse-1-1",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 1.1",
+            "sanskrit": "dharma-kṣetre kuru-kṣetre samavetā yuyutsavaḥ",
+            "translation": "On the field of dharma, the field of the Kurus, assembled and eager to fight: what did my sons and the sons of Pandu do, Sanjaya?",
+            "note": "Commentators pause on the very first compound: this ordinary battlefield is also a field where dharma itself will be tested."
+          }
+        },
+        {
+          "id": "check-first-word",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "The Gītā's very first word sets its theme. What is it?",
+            "options": [
+              "Yoga, discipline",
+              "Dharma, right action",
+              "Moksha, release"
+            ],
+            "answer": 1,
+            "explain": "The poem opens with dharma-kṣetre, 'on the field of dharma'. The whole Gītā is a conversation about what right action means when it is least obvious."
+          }
+        },
+        {
+          "id": "the-chariot",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Between the two armies",
+            "body": "Arjuna, the greatest archer alive, asks his charioteer to drive him into the open ground between the two armies so he can look at the men he must fight.\n\nHis charioteer is Krishna. That detail matters: God in this story is not on a throne but holding the reins, close enough to talk to. The whole Gītā is a conversation held in that exposed middle ground, before a single arrow flies."
+          }
+        },
+        {
+          "id": "verse-1-21",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 1.21 to 1.22",
+            "sanskrit": "senayor ubhayor madhye rathaṁ sthāpaya me 'cyuta",
+            "translation": "Draw up my chariot between the two armies, Achyuta, so that I may look on those who stand here eager for war, with whom I must fight.",
+            "note": "Arjuna chooses to look before he fights. Seeing clearly is the first step of the whole teaching."
+          }
+        },
+        {
+          "id": "check-charioteer",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "Who drives Arjuna's chariot into the middle ground?",
+            "options": [
+              "His brother Yudhishthira",
+              "His teacher Drona",
+              "Krishna"
+            ],
+            "answer": 2,
+            "explain": "Krishna serves as Arjuna's charioteer. The teacher sits closer than the battle, and the teaching happens in the space between the armies."
+          }
+        },
+        {
+          "id": "reflect-looking",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Arjuna insists on looking at what the fight will really cost before he acts. When you face a hard choice, do you look first, or look away?",
+            "askJnana": "Why does Arjuna ask Krishna to place the chariot between the two armies?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "arjuna-sets-down-his-bow",
+      "name": "Arjuna sets down his bow",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage I · Viṣāda",
+      "reference": "Gītā 1.28 to 1.47",
+      "summary": "Grief, trembling, and the collapse of certainty. The Gītā begins with a breakdown, not an answer.",
+      "slides": [
+        {
+          "id": "what-arjuna-sees",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "What he sees",
+            "body": "Standing between the armies, Arjuna does not see enemies. He sees fathers, grandfathers, teachers, uncles, brothers, sons, friends: his whole world arranged to kill itself.\n\nHis body answers before his philosophy does. His limbs sink, his mouth dries, his skin burns, the great bow Gandiva slips from his hand. This is one of the oldest and most honest descriptions of panic in world literature."
+          }
+        },
+        {
+          "id": "verse-1-28",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 1.28 to 1.29",
+            "sanskrit": "sīdanti mama gātrāṇi mukhaṁ ca pariśuṣyati",
+            "translation": "Seeing my own people standing here eager to fight, my limbs give way, my mouth dries up, my body trembles, and my hair stands on end.",
+            "note": "The Gītā takes the body's testimony seriously. Despair is described physically before it is answered philosophically."
+          }
+        },
+        {
+          "id": "arjunas-arguments",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Good arguments for a collapse",
+            "body": "Arjuna does not just feel bad; he reasons. Victory would be soaked in the blood of family. The destruction of a family destroys its dharma. He would rather be killed unresisting than win a kingdom this way.\n\nNotice that his arguments sound noble, even spiritual. Part of the Gītā's honesty is that despair often arrives dressed as virtue. Krishna will take the arguments seriously enough to answer them for seventeen chapters."
+          }
+        },
+        {
+          "id": "check-collapse",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "How does the first chapter end?",
+            "options": [
+              "Arjuna charges into battle",
+              "Arjuna sits down in the chariot and refuses to fight",
+              "Krishna begins the battle himself"
+            ],
+            "answer": 1,
+            "explain": "Arjuna casts aside his bow and arrows and sinks into the chariot seat, his mind overwhelmed by grief. The teaching can only begin once the student has truly run out of answers."
+          }
+        },
+        {
+          "id": "reflect-despair",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "The Gītā begins with its hero at his lowest, and treats that as the right place for wisdom to start. What would it change to see a low point as a beginning?",
+            "askJnana": "Why does the Gita begin with Arjuna's despair instead of Krishna's teaching?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-teaching-begins",
+      "name": "The teaching begins",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage I · Viṣāda",
+      "reference": "Gītā 2.1 to 2.30",
+      "summary": "Krishna's first words: what the wise grieve for, and what cannot be slain.",
+      "slides": [
+        {
+          "id": "krishna-speaks",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "The first teaching is a challenge",
+            "body": "Krishna's opening words are not gentle. He asks Arjuna where this weakness has come from at the worst possible hour, calls it unworthy of him, and tells him to stand up.\n\nThen Arjuna does something decisive: he stops defending his despair and asks for help. 'I am your student. Teach me, for I am confused about my duty.' In the Gītā's view, that sentence, not the battlefield, is where the real story begins."
+          }
+        },
+        {
+          "id": "verse-2-7",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 2.7",
+            "sanskrit": "śiṣyas te 'haṁ śādhi māṁ tvāṁ prapannam",
+            "translation": "My nature overcome by weakness and pity, my mind confused about dharma, I ask you: tell me clearly what is best. I am your student; teach me, for I have taken refuge in you.",
+            "note": "Rāmānuja marks this verse as the true opening of the teaching: instruction begins when it is asked for."
+          }
+        },
+        {
+          "id": "check-student",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What changes at verse 2.7 that lets the teaching begin?",
+            "options": [
+              "Krishna reveals his divine form",
+              "Arjuna asks to be taught, as a student",
+              "The armies agree to a truce"
+            ],
+            "answer": 1,
+            "explain": "Arjuna moves from arguing for his despair to asking for instruction. The commentators agree: the Gītā is spoken to someone who has asked for it."
+          }
+        },
+        {
+          "id": "verse-2-20",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 2.20",
+            "sanskrit": "na jāyate mriyate vā kadācin nāyaṁ bhūtvā bhavitā vā na bhūyaḥ",
+            "translation": "It is never born, nor does it ever die; having been, it will never cease to be. Unborn, eternal, everlasting, ancient, it is not slain when the body is slain.",
+            "note": "Śaṅkara reads this as the heart of Krishna's first answer: what Arjuna mourns was never in danger."
+          }
+        },
+        {
+          "id": "the-self-and-the-body",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Two things, not one",
+            "body": "Krishna's first argument distinguishes the body, which changes and dies, from the self, which does not. As a person exchanges worn-out clothes for new ones, the embodied self exchanges worn-out bodies.\n\nThis is not offered as comfort alone. It is a claim about what is real: the wise, Krishna says, do not grieve for the living or the dead, because they have seen what does not change beneath both."
+          }
+        },
+        {
+          "id": "check-self",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "According to Krishna in chapter 2, what happens to the self when the body dies?",
+            "options": [
+              "It dies with the body",
+              "Nothing. It is never born and never dies",
+              "It sleeps until the next age"
+            ],
+            "answer": 1,
+            "explain": "The self is unborn and undying; only bodies change. Krishna compares the change to putting off worn clothes and putting on new ones."
+          }
+        },
+        {
+          "id": "reflect-grief",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Krishna answers grief with a claim about what is real, not with distraction. Does that feel cold to you, or is there a kindness in it?",
+            "askJnana": "How does Krishna's teaching about the eternal self answer Arjuna's grief?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-steady-one",
+      "name": "The steady one",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage I · Viṣāda",
+      "reference": "Gītā 2.31 to 2.72",
+      "summary": "Duty, the birth of karma-yoga, and the portrait of the person of steady wisdom.",
+      "slides": [
+        {
+          "id": "your-right-is-to-action",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "The most quoted verse",
+            "body": "Midway through chapter 2, Krishna states the teaching the Gītā is most famous for: you have a right to your action, never to its fruits.\n\nThis is not a counsel of carelessness. It is a redirection of energy: pour everything into the work itself, and release the anxious grip on the outcome, because the outcome was never fully yours to hold."
+          }
+        },
+        {
+          "id": "verse-2-47",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 2.47",
+            "sanskrit": "karmaṇy evādhikāras te mā phaleṣu kadācana",
+            "translation": "Your right is to action alone, never to its fruits. Do not let the fruit of action be your motive, and do not be attached to inaction.",
+            "note": "Four claims in one verse: act, release the fruit, do not act for reward, and do not use detachment as an excuse to do nothing."
+          }
+        },
+        {
+          "id": "check-fruits",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "Verse 2.47 gives you a right to one thing. Which?",
+            "options": [
+              "The results of your work",
+              "The action itself",
+              "Rest from all action"
+            ],
+            "answer": 1,
+            "explain": "Your claim is on the action, never the fruit. And the verse closes the escape hatch: this is no excuse for doing nothing."
+          }
+        },
+        {
+          "id": "sthitaprajna",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "The portrait at the end of the chapter",
+            "body": "Arjuna asks a practical question: what does such a person actually look like? How do they sit, walk, speak?\n\nKrishna answers with the portrait of the sthita-prajña, the one of steady wisdom: content in the self, unshaken by sorrow, free of craving in pleasure, drawing the senses in as a tortoise draws in its limbs. The chapter ends not with an idea but with a person you could recognize."
+          }
+        },
+        {
+          "id": "verse-2-70",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 2.70",
+            "sanskrit": "āpūryamāṇam acala-pratiṣṭhaṁ samudram āpaḥ praviśanti yadvat",
+            "translation": "As waters enter the sea, which is ever being filled yet stands unmoved, so do all desires enter one who is steady. Such a person attains peace, not the one who runs after desires.",
+            "note": "The image is of capacity, not suppression: the sea does not refuse the rivers, and it does not overflow."
+          }
+        },
+        {
+          "id": "check-steady",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "In the closing image of chapter 2, the steady person is compared to what?",
+            "options": [
+              "A mountain in a storm",
+              "The sea, filled by rivers yet unmoved",
+              "A lamp in a windless place"
+            ],
+            "answer": 1,
+            "explain": "Desires flow in like rivers into the sea, and the steady one remains full and unmoved. The lamp image comes later, in chapter 6."
+          }
+        },
+        {
+          "id": "reflect-steadiness",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Think of the steadiest person you know. Which mark of the sthita-prajña do you recognize in them?",
+            "askJnana": "How does Krishna describe the person of steady wisdom at the end of chapter 2?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "action-without-clinging",
+      "name": "Action without clinging",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage II · Karma",
+      "reference": "Gītā 3 to 5",
+      "summary": "Work is unavoidable; attachment to its fruit is not. The most quoted and most misread teaching.",
+      "slides": [
+        {
+          "id": "why-act-at-all",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Arjuna's fair question",
+            "body": "If wisdom is higher than action, Arjuna asks, why push me into this terrible act at all? Chapter 3 opens with the objection every reader has.\n\nKrishna's answer: no one is ever truly actionless. Even sitting still, the body and mind churn. The choice is never between action and inaction, only between action that binds and action that frees."
+          }
+        },
+        {
+          "id": "verse-3-5",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 3.5",
+            "sanskrit": "na hi kaścit kṣaṇam api jātu tiṣṭhaty akarma-kṛt",
+            "translation": "No one can remain without acting even for a moment; everyone is made to act, helplessly, by the qualities born of nature.",
+            "note": "The fantasy of pure withdrawal is dismissed early. The question is not whether to act but how."
+          }
+        },
+        {
+          "id": "check-inaction",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What does Krishna say about giving up action entirely?",
+            "options": [
+              "It is the highest path",
+              "It is impossible; the real choice is how to act",
+              "It is allowed only for kings"
+            ],
+            "answer": 1,
+            "explain": "No one remains actionless even for a moment. Karma-yoga is not less action but action with the clinging removed."
+          }
+        },
+        {
+          "id": "reflect-work",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Where in your life do you already work well without watching the reward? What makes that possible there?",
+            "askJnana": "What does the Gita say about doing your duty without attachment to the results?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-secret-of-sacrifice",
+      "name": "The secret of sacrifice",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage II · Karma",
+      "reference": "Gītā 3.9 to 3.35",
+      "summary": "Work offered up stops sticking to the worker. The oldest idea in the book, made practical.",
+      "slides": [
+        {
+          "id": "wheel-of-giving",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "The wheel of giving",
+            "body": "Krishna describes the world as a wheel kept turning by mutual offering: rain feeds food, food feeds beings, beings offer work back. Someone who takes without offering, he says, lives in vain.\n\nSacrifice here is not fire and smoke. It is any work done as a contribution rather than a grab."
+          }
+        },
+        {
+          "id": "verse-3-9",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 3.9",
+            "sanskrit": "yajñārthāt karmaṇo 'nyatra loko 'yaṁ karma-bandhanaḥ",
+            "translation": "This world is bound by action, unless it is performed as sacrifice. Therefore, son of Kuntī, act for that sake, free from attachment.",
+            "note": "Śaṅkara reads yajña broadly: work done for something larger than the doer. That single shift is what unbinds the act."
+          }
+        },
+        {
+          "id": "check-sacrifice",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "According to chapter 3, when does work stop binding the worker?",
+            "options": [
+              "When it is done quickly",
+              "When it is offered as a contribution, not a grab",
+              "When someone else does it for you"
+            ],
+            "answer": 1,
+            "explain": "The same act binds or frees depending on the spirit of offering. That is the secret of sacrifice."
+          }
+        },
+        {
+          "id": "your-own-dharma",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Your own crooked path",
+            "body": "The chapter ends with a famous warning: better your own dharma done imperfectly than another's done well. A borrowed life, however polished, fits no one.\n\nFor Arjuna that means the warrior's duty he was born into, not the renouncer's robe he is tempted to borrow."
+          }
+        },
+        {
+          "id": "reflect-own-path",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Is there a duty that is truly yours, even though someone else seems to do it better?",
+            "askJnana": "What does the Gita mean by svadharma, and why is another's dharma called dangerous?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-divine-descent",
+      "name": "The divine descent",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage II · Karma",
+      "reference": "Gītā 4.1 to 4.15",
+      "summary": "Krishna reveals who is speaking: the one who returns, age after age, whenever dharma fades.",
+      "slides": [
+        {
+          "id": "older-than-it-looks",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "A teaching older than it looks",
+            "body": "Chapter 4 opens with a surprise. Krishna says he taught this yoga to the sun god at the beginning of time, and that it was lost. Arjuna objects: you were born after those ancients.\n\nThe answer changes the whole conversation. The one speaking is not only Arjuna's friend and charioteer."
+          }
+        },
+        {
+          "id": "verse-4-7",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 4.7",
+            "sanskrit": "yadā yadā hi dharmasya glānir bhavati bhārata, abhyutthānam adharmasya tadātmānaṁ sṛjāmy aham",
+            "translation": "Whenever dharma declines and adharma rises, O Bhārata, then I send forth myself.",
+            "note": "One of the most quoted verses in all of Hindu scripture: the promise of return."
+          }
+        },
+        {
+          "id": "verse-4-8",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 4.8",
+            "sanskrit": "paritrāṇāya sādhūnāṁ vināśāya ca duṣkṛtām, dharma-saṁsthāpanārthāya sambhavāmi yuge yuge",
+            "translation": "To protect the good, to destroy the wicked, and to establish dharma, I take birth age after age.",
+            "note": "Rāmānuja hears in this the heart of avatāra: the Lord descends out of care for the world, not out of need."
+          }
+        },
+        {
+          "id": "check-avatara",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "Why does Krishna say he takes birth again and again?",
+            "options": [
+              "To experience human life",
+              "To restore dharma whenever it declines",
+              "Because he is bound by karma like everyone else"
+            ],
+            "answer": 1,
+            "explain": "The descent is a rescue mission: protect the good, check the wicked, set dharma back on its feet."
+          }
+        },
+        {
+          "id": "reflect-descent",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Where have you seen order restored just when things seemed to be falling apart?",
+            "askJnana": "What is an avatar in the Gita, and why does Krishna descend age after age?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-lotus-leaf",
+      "name": "The lotus leaf",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage II · Karma",
+      "reference": "Gītā 5.1 to 5.13",
+      "summary": "Renouncing the world or working in it: Arjuna wants to know which is better. Krishna refuses the either-or.",
+      "slides": [
+        {
+          "id": "which-path",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Which is better?",
+            "body": "Arjuna asks the question directly: renunciation of action, or the yoga of action, which is better? Krishna answers that both lead to freedom, but the yoga of action is easier and safer for one who still lives in the world.\n\nTrue renunciation, it turns out, is not about leaving. It is about how lightly you hold what you do."
+          }
+        },
+        {
+          "id": "verse-5-10",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 5.10",
+            "sanskrit": "brahmaṇy ādhāya karmāṇi saṅgaṁ tyaktvā karoti yaḥ, lipyate na sa pāpena padma-patram ivāmbhasā",
+            "translation": "One who acts, placing all actions in Brahman and abandoning attachment, is untouched by fault, as a lotus leaf is untouched by water.",
+            "note": "The lotus grows in the pond but its leaf never gets wet. The image is the whole teaching in one picture."
+          }
+        },
+        {
+          "id": "check-lotus",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What does the lotus leaf image teach?",
+            "options": [
+              "Avoid water and you stay dry",
+              "Live in the world without being soaked by it",
+              "Only monks can be free"
+            ],
+            "answer": 1,
+            "explain": "The leaf lives on the water and stays dry. You can act fully in the world without the world sticking to you."
+          }
+        },
+        {
+          "id": "reflect-lotus",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "What would it look like to do your hardest task this week the way a lotus leaf sits on water?",
+            "askJnana": "What does the lotus leaf simile in Gita 5.10 mean for everyday life?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-steadied-mind",
+      "name": "The steadied mind",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage III · Dhyāna",
+      "reference": "Gītā 6 to 8",
+      "summary": "Seat, breath, and a mind drawn back each time it wanders. Steadiness from the inside.",
+      "slides": [
+        {
+          "id": "the-practice",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "A surprisingly practical chapter",
+            "body": "Chapter 6 reads like instruction: a clean and steady seat, neither too high nor too low; the body, head and neck aligned; the gaze settled; the mind drawn to a single point.\n\nAnd then the honest part. The mind will wander. Krishna does not say if but whenever: whenever the restless mind strays, draw it back. The practice is the returning."
+          }
+        },
+        {
+          "id": "verse-6-34",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 6.34 to 6.35",
+            "sanskrit": "cañcalaṁ hi manaḥ kṛṣṇa pramāthi balavad dṛḍham",
+            "translation": "The mind is restless, turbulent, strong and stubborn, Krishna; I think it as hard to hold as the wind. Krishna answers: without doubt the mind is hard to restrain, but by practice and dispassion it is held.",
+            "note": "Arjuna's complaint is every practitioner's complaint, and it is honored, not dismissed."
+          }
+        },
+        {
+          "id": "check-wandering",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What does Krishna prescribe for the wandering mind?",
+            "options": [
+              "Force it into stillness once",
+              "Practice and dispassion, returning it each time",
+              "Give up meditation"
+            ],
+            "answer": 1,
+            "explain": "Abhyāsa and vairāgya: steady practice and non-clinging. The returning itself, done again and again, is the discipline."
+          }
+        },
+        {
+          "id": "reflect-practice",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Krishna says even a little of this practice is never lost. What small, repeatable practice could you actually keep?",
+            "askJnana": "How does the Gita describe the practice and the marks of a steady mind?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-lamp-in-a-windless-place",
+      "name": "The lamp in a windless place",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage III · Dhyāna",
+      "reference": "Gītā 6.10 to 6.26",
+      "summary": "The Gītā's actual instructions for meditation: the seat, the posture, and the one move you repeat forever.",
+      "slides": [
+        {
+          "id": "how-to-sit",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "How to sit",
+            "body": "Chapter 6 gets practical. Find a clean spot, not too high, not too low. Sit steady, body and head in a line. Eat neither too much nor too little; sleep neither too much nor too little. Yoga, Krishna says, is not for extremists.\n\nThen the real work begins: watching the mind."
+          }
+        },
+        {
+          "id": "verse-6-19",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 6.19",
+            "sanskrit": "yathā dīpo nivāta-stho neṅgate sopamā smṛtā, yogino yata-cittasya yuñjato yogam ātmanaḥ",
+            "translation": "As a lamp in a windless place does not flicker, so is the disciplined mind of the yogī absorbed in the Self.",
+            "note": "The classical image of a steady mind: not a blown-out flame, a sheltered one."
+          }
+        },
+        {
+          "id": "verse-6-26",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 6.26",
+            "sanskrit": "yato yato niścarati manaś cañcalam asthiram, tatas tato niyamyaitad ātmany eva vaśaṁ nayet",
+            "translation": "Wherever the restless, unsteady mind wanders, from there one should draw it back and bring it under the sway of the Self alone.",
+            "note": "Not once. Every time. The whole practice is this one repeated, patient retrieval."
+          }
+        },
+        {
+          "id": "check-practice",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What does verse 6.26 say to do when the mind wanders in meditation?",
+            "options": [
+              "Give up; some minds cannot meditate",
+              "Draw it back, gently, every single time",
+              "Hold your breath until it stops"
+            ],
+            "answer": 1,
+            "explain": "The instruction assumes the mind will wander. The practice is the bringing back, not the never leaving."
+          }
+        },
+        {
+          "id": "reflect-lamp",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "When today did your mind wander off, and what brought it back?",
+            "askJnana": "How does the Gita describe the practice and the marks of a steady mind?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-hour-of-departure",
+      "name": "The hour of departure",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage III · Dhyāna",
+      "reference": "Gītā 8.5 to 8.14",
+      "summary": "What you dwell on shapes what you become, and never more so than at the end.",
+      "slides": [
+        {
+          "id": "last-thought",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "The last thought",
+            "body": "Chapter 8 takes up a solemn question: what happens at death? Krishna's answer rests on a simple principle he states first: whatever one remembers at the end, that state one attains, because a lifetime of dwelling makes the mind's final direction.\n\nSo the practice is not saved for the deathbed. It is built now, thought by thought."
+          }
+        },
+        {
+          "id": "verse-8-5",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 8.5",
+            "sanskrit": "anta-kāle ca mām eva smaran muktvā kalevaram, yaḥ prayāti sa mad-bhāvaṁ yāti nāsty atra saṁśayaḥ",
+            "translation": "And whoever, at the hour of death, remembers me alone as he leaves the body, attains my being. Of this there is no doubt.",
+            "note": "Śaṅkara notes the comfort here: the promise is unconditional for the one whose mind rests on the Lord."
+          }
+        },
+        {
+          "id": "check-remembrance",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "Why does the Gita care so much about what you habitually think about?",
+            "options": [
+              "Thoughts are private and harmless",
+              "What the mind dwells on, the person becomes",
+              "Only actions matter, never thoughts"
+            ],
+            "answer": 1,
+            "explain": "The final remembrance is just the last link in a lifetime's chain of dwelling. Habit is destiny in miniature."
+          }
+        },
+        {
+          "id": "reflect-dwelling",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "If your most repeated thought this month were a direction, where is it pointing you?",
+            "askJnana": "What does the Gita teach about remembrance at the time of death?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-vision",
+      "name": "The vision",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage IV · Vibhūti",
+      "reference": "Gītā 9 to 11",
+      "summary": "Krishna names himself in all things, then shows Arjuna a form he begs to have withdrawn.",
+      "slides": [
+        {
+          "id": "the-request",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Show me",
+            "body": "After Krishna names himself in all excellent things (the radiance of the sun, the intelligence of the intelligent, the Himalaya among mountains), Arjuna asks to see it directly.\n\nKrishna grants him a divine eye, because the vision cannot be seen with the ordinary one. What follows, chapter 11, is the most overwhelming scene in the poem: all worlds, all gods, all time, in one body."
+          }
+        },
+        {
+          "id": "verse-11-12",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 11.12",
+            "sanskrit": "divi sūrya-sahasrasya bhaved yugapad utthitā",
+            "translation": "If the light of a thousand suns were to rise at once in the sky, it might resemble the splendor of that great being.",
+            "note": "The comparison strains and admits it: a thousand suns might come close."
+          }
+        },
+        {
+          "id": "check-vision",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "How does Arjuna respond to the universal form?",
+            "options": [
+              "He asks to keep seeing it forever",
+              "He trembles and begs Krishna to return to his familiar form",
+              "He falls asleep"
+            ],
+            "answer": 1,
+            "explain": "Awe becomes terror. Arjuna asks Krishna to show again the gentle four-armed and then human form. The Gītā suggests the infinite is not comfortable, and the friend's face is also grace."
+          }
+        },
+        {
+          "id": "reflect-vision",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Arjuna asked for the whole truth and then could not bear it. Is there a kindness in truth arriving in a form we can face?",
+            "askJnana": "What does Arjuna see in the universal form, and why does it terrify him?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-royal-secret",
+      "name": "The royal secret",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage IV · Vibhūti",
+      "reference": "Gītā 9.22 to 9.34",
+      "summary": "The most generous chapter: whoever offers a leaf with love, Krishna accepts. And what he carries for his devotees.",
+      "slides": [
+        {
+          "id": "open-secret",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "An open secret",
+            "body": "Krishna calls chapter 9 the king of secrets, then tells it to everyone: he pervades all things, and devotion reaches him directly, from anyone. No qualification of birth, learning, or status is asked for.\n\nTwo promises anchor the chapter, and they are among the most beloved verses in the Gītā."
+          }
+        },
+        {
+          "id": "verse-9-22",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 9.22",
+            "sanskrit": "ananyāś cintayanto māṁ ye janāḥ paryupāsate, teṣāṁ nityābhiyuktānāṁ yoga-kṣemaṁ vahāmy aham",
+            "translation": "For those who worship me, thinking of me alone and no other, ever united with me, I carry what they lack and preserve what they have.",
+            "note": "Yoga-kṣema: acquiring and keeping. The devotee's logistics become the Lord's burden."
+          }
+        },
+        {
+          "id": "verse-9-26",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 9.26",
+            "sanskrit": "patraṁ puṣpaṁ phalaṁ toyaṁ yo me bhaktyā prayacchati, tad ahaṁ bhakty-upahṛtam aśnāmi prayatātmanaḥ",
+            "translation": "Whoever offers me a leaf, a flower, a fruit, or water with devotion, that offering of love from a pure heart I accept.",
+            "note": "The bar is set exactly this low on purpose. What matters is never the size of the gift."
+          }
+        },
+        {
+          "id": "check-offering",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What makes an offering acceptable in chapter 9?",
+            "options": [
+              "Its cost and rarity",
+              "The love it is offered with",
+              "The rank of the person offering"
+            ],
+            "answer": 1,
+            "explain": "A leaf offered with love outweighs a treasury offered without it. Devotion is the only currency counted."
+          }
+        },
+        {
+          "id": "reflect-offering",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "What is the smallest thing you could offer today, done with complete attention?",
+            "askJnana": "What do verses 9.22 and 9.26 promise to the devotee?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-self-in-all-hearts",
+      "name": "The self in all hearts",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage IV · Vibhūti",
+      "reference": "Gītā 10.19 to 10.42",
+      "summary": "Before the overwhelming vision, a gentler list: where to spot the divine in the world you already know.",
+      "slides": [
+        {
+          "id": "glories",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "A field guide to glory",
+            "body": "Arjuna asks: in what forms should I think of you? Chapter 10 answers with a long, singing list: among mountains the Himālaya, among rivers the Gaṅgā, among seasons the flower-bearing spring.\n\nThe list is not trivia. It trains the eye: wherever you find splendor, you are looking at a spark of the same source."
+          }
+        },
+        {
+          "id": "verse-10-20",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 10.20",
+            "sanskrit": "aham ātmā guḍākeśa sarva-bhūtāśaya-sthitaḥ, aham ādiś ca madhyaṁ ca bhūtānām anta eva ca",
+            "translation": "I am the Self, O Guḍākeśa, seated in the hearts of all beings. I am the beginning, the middle, and the end of all beings.",
+            "note": "Before naming any particular glory, Krishna names the nearest one: the Self in every heart, including yours."
+          }
+        },
+        {
+          "id": "check-vibhuti",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What is the point of chapter 10's long list of glories?",
+            "options": [
+              "To rank the world's best things",
+              "To train the eye to see one source behind every splendor",
+              "To test Arjuna's memory"
+            ],
+            "answer": 1,
+            "explain": "Each named glory is a doorway. The list teaches a way of seeing, not a leaderboard."
+          }
+        },
+        {
+          "id": "reflect-splendor",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "What is the most quietly magnificent thing you passed today without stopping?",
+            "askJnana": "What does vibhuti mean in chapter 10, and what are some of the glories Krishna names?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-way-of-love",
+      "name": "The way of love",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage V · Bhakti",
+      "reference": "Gītā 12 to 15",
+      "summary": "Of the paths laid out, which does Krishna call dearest, and what does he ask of the one who walks it?",
+      "slides": [
+        {
+          "id": "the-easier-path",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Arjuna asks for a ranking",
+            "body": "Chapter 12 opens with a direct question: who knows yoga better, those who worship you with devotion, or those who seek the unmanifest absolute?\n\nKrishna's answer is gentle to both but clear: the path of the unmanifest is harder for embodied beings. Those who fix their minds on him with faith, he carries across. Devotion is not the lesser path; it is the human one."
+          }
+        },
+        {
+          "id": "verse-12-13",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 12.13 to 12.14",
+            "sanskrit": "adveṣṭā sarva-bhūtānāṁ maitraḥ karuṇa eva ca",
+            "translation": "Without hatred for any being, friendly and compassionate, free of possessiveness and ego, equal in pain and pleasure, patient, content, self-controlled, firm in resolve, with mind and understanding given to me: that devotee is dear to me.",
+            "note": "The portrait of the beloved devotee is mostly a portrait of how they treat other beings."
+          }
+        },
+        {
+          "id": "check-devotee",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "The devotee Krishna calls dear is described first of all as what?",
+            "options": [
+              "A great performer of rituals",
+              "Without hatred for any being, friendly and compassionate",
+              "A renouncer living alone in the forest"
+            ],
+            "answer": 1,
+            "explain": "The list in 12.13 begins with harmlessness, friendliness and compassion toward all beings. Love of God, in the Gītā, is measured in conduct toward creatures."
+          }
+        },
+        {
+          "id": "reflect-bhakti",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "The marks of devotion in chapter 12 are all things a neighbor would notice. Which one would be hardest for you?",
+            "askJnana": "Which devotee is dearest to Krishna, and why is bhakti called the easier path?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-field-and-its-knower",
+      "name": "The field and its knower",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage V · Bhakti",
+      "reference": "Gītā 13.1 to 14.8",
+      "summary": "The body is a field; something in you knows the field. Learning to tell the two apart is the beginning of freedom.",
+      "slides": [
+        {
+          "id": "two-things",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Two things, not one",
+            "body": "Chapter 13 draws the Gītā's sharpest distinction. The body, with its senses, thoughts, and changes, is the field (kṣetra). The one who knows the field (kṣetrajña) is the witness within.\n\nEverything that can be watched, including moods and thoughts, belongs to the field. The watcher is something else."
+          }
+        },
+        {
+          "id": "verse-13-2",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 13.2",
+            "sanskrit": "idaṁ śarīraṁ kaunteya kṣetram ity abhidhīyate, etad yo vetti taṁ prāhuḥ kṣetrajña iti tad-vidaḥ",
+            "translation": "This body, son of Kuntī, is called the field. The one who knows it, the wise call the knower of the field.",
+            "note": "Śaṅkara builds much of his commentary on this verse: confusing the knower with the field is the root mistake."
+          }
+        },
+        {
+          "id": "verse-14-5",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 14.5",
+            "sanskrit": "sattvaṁ rajas tama iti guṇāḥ prakṛti-sambhavāḥ, nibadhnanti mahā-bāho dehe dehinam avyayam",
+            "translation": "Sattva, rajas, and tamas, the guṇas born of nature, bind the imperishable dweller in the body, O mighty-armed.",
+            "note": "Chapter 14 names the field's three weathers: clarity, restlessness, and dullness. All three bind; the knower is beyond them."
+          }
+        },
+        {
+          "id": "check-field",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "In the language of chapter 13, your changing moods and thoughts are part of...",
+            "options": [
+              "The knower of the field",
+              "The field",
+              "Neither"
+            ],
+            "answer": 1,
+            "explain": "Anything that can be observed, moods included, belongs to the field. The knower is the one observing."
+          }
+        },
+        {
+          "id": "reflect-witness",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Try naming today's weather in guna terms: was it mostly clarity, restlessness, or fog?",
+            "askJnana": "What is the difference between the field and the knower of the field in chapter 13?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-upside-down-tree",
+      "name": "The upside-down tree",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage V · Bhakti",
+      "reference": "Gītā 15.1 to 15.11",
+      "summary": "A banyan with its roots in heaven and branches in the world, and the axe of non-attachment that fells it.",
+      "slides": [
+        {
+          "id": "strange-tree",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "A strange tree",
+            "body": "Chapter 15 opens with one of the Gītā's boldest images: an eternal aśvattha tree growing upside down, roots above, branches below, its leaves the Vedic hymns.\n\nThe tree is saṁsāra itself, the whole spreading tangle of worldly life, nourished from a source above it. You do not prune this tree. Krishna says to cut it at the root with the axe of non-attachment, then seek the place from which no one returns."
+          }
+        },
+        {
+          "id": "verse-15-1",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 15.1",
+            "sanskrit": "ūrdhva-mūlam adhaḥ-śākham aśvatthaṁ prāhur avyayam, chandāṁsi yasya parṇāni yas taṁ veda sa veda-vit",
+            "translation": "They speak of an imperishable aśvattha tree with roots above and branches below, whose leaves are the Vedic hymns. One who knows it knows the Veda.",
+            "note": "Rāmānuja reads the inversion simply: the world hangs from the divine, not the other way around."
+          }
+        },
+        {
+          "id": "check-tree",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What does Krishna say to do about the great tree of worldly entanglement?",
+            "options": [
+              "Climb it carefully",
+              "Water it and hope",
+              "Cut it at the root with non-attachment"
+            ],
+            "answer": 2,
+            "explain": "The tree cannot be managed branch by branch. The single axe that works is non-attachment at the root."
+          }
+        },
+        {
+          "id": "reflect-tree",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "Which branch of your life keeps regrowing no matter how often you trim it? What is its root?",
+            "askJnana": "What does the upside-down ashvattha tree in chapter 15 represent?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-shapes-of-faith",
+      "name": "The shapes of faith",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage VI · Mokṣa",
+      "reference": "Gītā 16.1 to 17.28",
+      "summary": "Two inheritances and three flavors of faith: the Gītā's field notes on character before the final teaching.",
+      "slides": [
+        {
+          "id": "two-inheritances",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "Two inheritances",
+            "body": "Chapter 16 lists two bundles of qualities. The divine: fearlessness, purity, generosity, gentleness, absence of malice. The demonic: hypocrisy, arrogance, harshness, the creed that the world has no truth and no order.\n\nThe lists are not about other people. They are a mirror held up to the reader."
+          }
+        },
+        {
+          "id": "verse-16-1",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 16.1",
+            "sanskrit": "abhayaṁ sattva-saṁśuddhir jñāna-yoga-vyavasthitiḥ, dānaṁ damaś ca yajñaś ca svādhyāyas tapa ārjavam",
+            "translation": "Fearlessness, purity of heart, steadfastness in knowledge and yoga, generosity, self-restraint, sacrifice, study, austerity, straightforwardness.",
+            "note": "The divine inheritance begins with abhaya, fearlessness. Everything else on the list grows in that soil."
+          }
+        },
+        {
+          "id": "verse-17-3",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 17.3",
+            "sanskrit": "sattvānurūpā sarvasya śraddhā bhavati bhārata, śraddhā-mayo 'yaṁ puruṣo yo yac-chraddhaḥ sa eva saḥ",
+            "translation": "The faith of each person, O Bhārata, accords with their nature. A person is made of faith: as one's faith is, so is one.",
+            "note": "Chapter 17 sorts faith, food, sacrifice, and charity into sāttvika, rājasika, and tāmasika. What you trust shapes what you become."
+          }
+        },
+        {
+          "id": "check-faith",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "What does verse 17.3 claim about a person and their faith?",
+            "options": [
+              "Faith is a private opinion with no effect",
+              "A person is made of their faith; as the faith, so the person",
+              "Faith only matters in temples"
+            ],
+            "answer": 1,
+            "explain": "Śraddhā here is not belief on paper but the deep trust that steers a life. It is character in the making."
+          }
+        },
+        {
+          "id": "reflect-faith",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "What do you actually place your trust in, judging only by how you spend your days?",
+            "askJnana": "What are the three kinds of faith described in chapter 17?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-release",
+      "name": "The release",
+      "book": "gita",
+      "tier": "beginner",
+      "stage": "Stage VI · Mokṣa",
+      "reference": "Gītā 16 to 18",
+      "summary": "The three guṇas sorted, the teaching gathered, and a last instruction: having heard, act as you choose.",
+      "slides": [
+        {
+          "id": "the-summary",
+          "kind": "info",
+          "payload": {
+            "variant": "reading",
+            "heading": "The teaching gathered",
+            "body": "Chapter 18 gathers everything: renunciation is not abandoning action but abandoning attachment within it; every element of the teaching is sorted through the three guṇas one last time.\n\nThen Krishna does something remarkable for a divine teacher. He finishes, and hands the decision back: 'Thus I have declared to you this knowledge, secret of secrets. Reflect on it fully, and then do as you wish.'"
+          }
+        },
+        {
+          "id": "verse-18-63",
+          "kind": "info",
+          "payload": {
+            "variant": "verse",
+            "ref": "Bhagavad Gītā 18.63",
+            "sanskrit": "vimṛśyaitad aśeṣeṇa yathecchasi tathā kuru",
+            "translation": "Thus has this knowledge, more secret than all secrets, been declared to you by me. Reflect on it fully, and then do as you wish.",
+            "note": "The teaching ends in freedom, not command. Arjuna's answer follows: 'My delusion is destroyed; I stand firm, my doubts gone. I will act by your word.'"
+          }
+        },
+        {
+          "id": "check-final",
+          "kind": "quiz",
+          "payload": {
+            "variant": "quiz",
+            "prompt": "After eighteen chapters, what is Krishna's final instruction?",
+            "options": [
+              "Obey me without question",
+              "Reflect fully, then do as you wish",
+              "Renounce the world and stop acting"
+            ],
+            "answer": 1,
+            "explain": "Yathecchasi tathā kuru: as you wish, so act. The Gītā ends by returning Arjuna's freedom to him, now informed by everything he has heard."
+          }
+        },
+        {
+          "id": "reflect-end",
+          "kind": "info",
+          "payload": {
+            "variant": "reflect",
+            "prompt": "You have walked the whole arc: collapse, teaching, vision, love, release. What question are you leaving with?",
+            "askJnana": "What is Krishna's final instruction to Arjuna in chapter 18?"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,9 @@ export default function Header() {
           <Link href="/" className="border-b border-gold pb-1 text-ink transition-colors hover:text-gold">
             Path
           </Link>
+          <Link href="/learn" className="border-b border-transparent pb-1 transition-colors hover:border-rule hover:text-ink">
+            Learn
+          </Link>
           <Link href="/ask" className="border-b border-transparent pb-1 transition-colors hover:border-rule hover:text-ink">
             Ask Jñāna
           </Link>

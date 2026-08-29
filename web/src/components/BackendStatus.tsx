@@ -31,7 +31,7 @@ export default function BackendStatus() {
   if (failed) {
     return (
       <p className="text-base text-ink-faint">
-        Backend unreachable — start it with{" "}
+        Backend unreachable. Start it with{" "}
         <code className="normal-case tracking-normal">uvicorn app.api:app --port 8000</code>
       </p>
     );

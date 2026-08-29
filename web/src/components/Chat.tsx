@@ -60,7 +60,7 @@ export default function Chat({ seed }: { seed?: string }) {
         );
       } catch (exception) {
         const message = exception instanceof Error ? exception.message : String(exception);
-        patchAnswer((turn) => ({ ...turn, error: `Could not reach the backend — ${message}` }));
+        patchAnswer((turn) => ({ ...turn, error: `Could not reach the backend. ${message}` }));
       } finally {
         setStreaming(false);
       }
@@ -233,7 +233,7 @@ export default function Chat({ seed }: { seed?: string }) {
                   {turn.error && (
                     <div className="mt-2 border-l-2 border-gold pl-4">
                       <p className="text-base leading-relaxed text-ink-soft">
-                        No answer could be composed — the retrieved passages are still available in this conversation.
+                        No answer could be composed. The retrieved passages are still available in this conversation.
                       </p>
                       <p className="mt-1 text-sm leading-relaxed text-ink-faint">{turn.error}</p>
                     </div>

@@ -1,5 +1,5 @@
 /**
- * The learning path. Static for now — a first shape to walk, not the final
+ * The learning path. Static for now: a first shape to walk, not the final
  * curriculum. Each stage seeds the chat with its own opening question.
  */
 
@@ -61,7 +61,7 @@ export const STAGES: Stage[] = [
     title: "The way of love",
     chapters: "Chapters 12–15",
     summary:
-      "Of the paths laid out, which does Krishna call dearest — and what does he ask of the one who walks it?",
+      "Of the paths laid out, which does Krishna call dearest, and what does he ask of the one who walks it?",
     question: "Which devotee is dearest to Krishna, and why is bhakti called the easier path?",
   },
   {

@@ -6,6 +6,7 @@ Minimal FastAPI service for the Bhagavad Gita RAG.
 
 Endpoints:
     GET  /health            -> readiness + chunk count
+    GET  /courses           -> learning-layer course JSON (see app/courses.py)
     POST /ask {question}    -> grounded answer + retrieved sources
     POST /chat/stream       -> multi-turn answer streamed as SSE (see app/chat.py)
 
@@ -22,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+import courses  # noqa: E402
 import embeddings as rag  # noqa: E402
 import ratelimit  # noqa: E402
 import retrieval  # noqa: E402
@@ -145,3 +147,4 @@ def ask(request: AskRequest):
 
 
 app.include_router(make_router(get_collection))
+app.include_router(courses.router)
