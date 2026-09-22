@@ -62,7 +62,7 @@ jobs:
         run: python eval/run.py --method hybrid --k 5 --label "ci ${{ github.sha }}"
 
       - name: Eval gate
-        run: python scripts/eval_gate.py --min-recall 0.34 --min-mrr 0.32
+        run: python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
 
       - name: Upload eval detail
         if: always()

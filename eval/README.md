@@ -53,6 +53,32 @@ Runs on your laptop (bge embeds the query). To test the harness *logic* offline 
 firewalled box, `LOCAL_EMBED_BACKEND=hashing python eval/run.py` (numbers won't be
 meaningful, but the loop executes).
 
+## Golden set v2 — neighbouring verses in the same passage
+
+The Gita argues in blocks, not in single verses: 2.47–2.49 are one karma-yoga
+argument, 6.11–6.13 one meditation-posture instruction. v1 mapped exactly one verse
+per block, so a retriever that returned 2.48 ("balanced in success and failure") for
+*"how should one act toward the results of one's actions?"* scored **0.0** — a
+labelling artefact, not a retrieval failure.
+
+v2 adds a verse within ±2 of an existing gold verse **only when that verse, read
+alone, answers the question**. 10 ids added across 8 of the 40 questions; nothing was
+removed. Rejected examples show where the line is: 18.68 stayed out of the surrender
+question (it is about *teaching* the secret, not surrender), 12.15 out of the envy
+question (agitation, not envy), 2.54 out of the sthitaprajna question (it *asks* for
+the description rather than giving it).
+
+Two caveats, because they decide how much the numbers are worth:
+- **Candidates were drawn from what the retriever surfaced in the top-5**, so the
+  edit can only raise recall, never lower it. Every added id is individually correct,
+  but coverage is biased. An unbiased re-annotation sweeps every ±2 neighbour
+  regardless of retrieval and *will* pull some numbers back down (e.g. 2.19/2.21 also
+  answer "is the soul destroyed when the body dies?" and neither is retrieved).
+- **Numbers are only comparable within one version of the golden set.** Re-annotating
+  moves recall without touching the retriever, so `results.csv` rows from before
+  `2026-07-26` are a different measurement, not a worse one. Same for the eval-gate
+  floors in `scripts/eval_gate.py` — re-baseline them whenever the gold changes.
+
 ## Known gap: the harness is single-turn
 `golden.jsonl` is one question per row, so `run.py` never exercises the *conversational*
 path. That matters: the bug where the app denied Shankara commented on 18.66 was a

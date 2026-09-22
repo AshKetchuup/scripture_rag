@@ -10,9 +10,14 @@ generate. Runnable via CLI, FastAPI, and Streamlit.
 **Week 2 (eval harness) DONE:** `recall@k` + `MRR` hand-written in `eval/metrics.py`;
 `eval/run.py` → `results.csv`. Baseline dense recall@5 0.2875 / MRR 0.3102 (40 Qs).
 **Week 3 (hybrid) DONE:** BM25 + RRF + metadata filters → recall@5 0.3604 / MRR 0.3509.
-**Current best (k=5, 40 Qs):** dense **0.3833** / 0.3359 · hybrid **0.3854** / 0.3679,
-after adding bge's asymmetric query prefix (`embed_query`) and diacritic folding in
-`tokenize()`. Note dense+prefix ≈ hybrid+prefix on OVERALL recall — most of the original
+**Current best (k=5, 40 Qs, golden set v2):** dense **0.3979** / 0.3873 ·
+hybrid **0.4417** / 0.4396 (v1: dense 0.3833 / 0.3359 · hybrid 0.3854 / 0.3679).
+The v1→v2 jump is a RE-LABELLING, not a retrieval change: v2 adds neighbouring verses
+of the same passage (2.48/2.49 alongside 2.47, etc.) to `expected_verse_ids`, so only
+compare rows within one golden-set version. Rationale + its selection bias →
+`eval/README.md`. Retrieval itself is unchanged since bge's asymmetric query prefix
+(`embed_query`) and diacritic folding in `tokenize()`.
+Note dense+prefix ≈ hybrid+prefix on OVERALL recall — most of the original
 BM25 gain was compensating for the missing query prefix. BM25 still owns `verse-ref` and
 `sanskrit-term`, so keep it, but re-check `leg_attribution` before claiming hybrid's value.
 **Next: implement the Week-3 hybrid diagnostic stubs** in `eval/metrics.py`
