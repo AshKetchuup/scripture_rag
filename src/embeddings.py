@@ -35,6 +35,7 @@ from pathlib import Path
 
 import chromadb
 import numpy as np
+from dashes import strip_dashes, strip_dashes_stream
 from dotenv import load_dotenv
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
@@ -442,7 +443,7 @@ def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> st
             contents=user_prompt,
             config=types.GenerateContentConfig(system_instruction=GROUNDED_ANSWER_SYSTEM_PROMPT, temperature=0.2),
         )
-        return response.text
+        return strip_dashes(response.text or "")
 
     # ollama + openai are both OpenAI-compatible chat endpoints
     response = openai_compatible_client(CHAT_PROVIDER).chat.completions.create(
@@ -453,7 +454,7 @@ def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> st
             {"role": "user", "content": user_prompt},
         ],
     )
-    return response.choices[0].message.content
+    return strip_dashes(response.choices[0].message.content or "")
 
 
 # ----------------------------------------------------------------------------
@@ -500,7 +501,15 @@ def build_chat_messages(history: list[dict], query: str, hits: list[dict]) -> li
 
 
 def generate_chat_answer_stream(history: list[dict], query: str, hits: list[dict], model: str = CHAT_MODEL):
-    """Multi-turn variant of generate_answer(): yields the answer text incrementally as it streams in."""
+    """Multi-turn variant of generate_answer(): yields the answer text incrementally as it streams in.
+
+    Em and en dashes are rewritten on the way out (see dashes.py), so no consumer of the
+    stream (CLI, web chat) can show one."""
+    yield from strip_dashes_stream(_stream_chat_answer(history, query, hits, model))
+
+
+def _stream_chat_answer(history: list[dict], query: str, hits: list[dict], model: str):
+    """The provider's raw token stream, unfiltered."""
     messages = build_chat_messages(history, query, hits)
 
     if CHAT_PROVIDER == "gemini":

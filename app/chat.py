@@ -26,6 +26,7 @@ from typing import Any, Literal
 
 import embeddings as rag
 import retrieval
+from dashes import strip_dashes_stream
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -120,7 +121,7 @@ def generate_tokens(messages: Sequence[Message], hits: list[dict]) -> Iterator[s
         yield from rag.generate_chat_answer_stream(turns[:-1], question, hits)
         return
 
-    yield from _stream_grounded_answer(question, hits)
+    yield from strip_dashes_stream(_stream_grounded_answer(question, hits))
 
 
 def _stream_grounded_answer(question: str, hits: list[dict]) -> Iterator[str]:
