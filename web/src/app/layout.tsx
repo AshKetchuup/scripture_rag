@@ -17,9 +17,13 @@ const body = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Jñāna — a quiet way through the Gita",
-  description:
-    "A grounded reading companion for the Bhagavad Gita: walk the path, ask questions, and see the verse every answer rests on.",
+  title: "Jnana: explore Eastern wisdom",
+  description: "Ask questions about the Bhagavad Gita. Each answer cites the verse and the commentator.",
+  openGraph: {
+    title: "Jnana: explore Eastern wisdom",
+    description: "Ask questions about the Bhagavad Gita. Each answer cites the verse and the commentator.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

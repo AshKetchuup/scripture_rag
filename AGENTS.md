@@ -32,9 +32,10 @@ finding: comparison questions fail because `parse_query_filters` returns a SINGL
 diacritics (`sthitaprajña` vs `sthitaprajna`; 3576/3576 chunks affected). Fix the filter
 and tokenizer first; the graph's real value is CITES edges + concept bridging.
 
-**Web UI (`web/`, Next.js "Jnana") plan → `docs/UI_PLAN.md`.** Plan only, not yet built.
-Covers the Markdown-bold bug, no em dashes in generated text, a layout/contrast/copy audit,
-and the slot reserved for the graph view. The prompt edits in it are the owner's call.
+**Web UI (`web/`, Next.js "Jnana") plan → `docs/UI_PLAN.md`.** Step 1 built (Markdown
+rendering, `src/dashes.py` dash filter + `tests/`, new copy); layout work is still plan.
+Covers a layout/contrast/copy audit and the slot reserved for the graph view. The system-prompt
+edits in it are the owner's call and have NOT been made.
 
 **Speed / quality / deploy / LLMOps plan → `docs/ROADMAP.md`** (measured baseline,
 phased). Headline: this laptop has **no GPU**, so CPU generation is a dead end;

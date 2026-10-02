@@ -1,0 +1,72 @@
+"use client";
+
+import { memo } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
+import { closeOpenEmphasis } from "@/lib/markdown";
+
+/**
+ * The model answers in Markdown. Only the elements it needs are rendered; anything else
+ * (links, images, code, tables, raw HTML) falls back to its plain text, so model output can
+ * never become arbitrary DOM.
+ */
+const ALLOWED_ELEMENTS = [
+  "p",
+  "strong",
+  "em",
+  "ul",
+  "ol",
+  "li",
+  "blockquote",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+];
+
+// `whitespace-pre-line` keeps single line breaks (a quoted verse, say) that Markdown would fold.
+const paragraph = "whitespace-pre-line [&:not(:last-child)]:mb-5";
+
+const components: Components = {
+  p: ({ children }) => <p className={paragraph}>{children}</p>,
+  strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
+  em: ({ children }) => <em className="italic">{children}</em>,
+  ul: ({ children }) => <ul className="mb-5 list-disc space-y-2 pl-6 last:mb-0">{children}</ul>,
+  ol: ({ children }) => <ol className="mb-5 list-decimal space-y-2 pl-6 last:mb-0">{children}</ol>,
+  li: ({ children }) => <li className="pl-1">{children}</li>,
+  blockquote: ({ children }) => (
+    <blockquote className="mb-5 border-l border-gold-soft pl-5 last:mb-0">{children}</blockquote>
+  ),
+  // Headings are not part of the answer's design: keep the text on its own line, in bold.
+  h1: ({ children }) => <p className="mb-5 font-semibold text-ink">{children}</p>,
+  h2: ({ children }) => <p className="mb-5 font-semibold text-ink">{children}</p>,
+  h3: ({ children }) => <p className="mb-5 font-semibold text-ink">{children}</p>,
+  h4: ({ children }) => <p className="mb-5 font-semibold text-ink">{children}</p>,
+  h5: ({ children }) => <p className="mb-5 font-semibold text-ink">{children}</p>,
+  h6: ({ children }) => <p className="mb-5 font-semibold text-ink">{children}</p>,
+};
+
+interface Props {
+  text: string;
+  /** True while tokens are still arriving: an unfinished `**` is closed so it never shows as asterisks. */
+  streaming?: boolean;
+}
+
+function Answer({ text, streaming = false }: Props) {
+  return (
+    <div className="text-[17px] leading-[1.95] text-ink-soft sm:text-lg">
+      <ReactMarkdown
+        allowedElements={ALLOWED_ELEMENTS}
+        unwrapDisallowed
+        skipHtml
+        components={components}
+      >
+        {streaming ? closeOpenEmphasis(text) : text}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+// Earlier turns keep the same string, so only the answer being written re-parses per frame.
+export default memo(Answer);

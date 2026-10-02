@@ -1,7 +1,19 @@
 # UI plan: Jnana web app
 
-Plan only. Nothing in `web/` has been changed. Scope is the Next.js app in `web/`; the
-Streamlit `app/ui.py` is a throwaway and is left alone.
+**Status: step 1 of section 6 is built** (the two bugs and the copy). Everything else is still
+plan. Scope is the Next.js app in `web/`; the Streamlit `app/ui.py` is a throwaway and is left
+alone.
+
+Built in step 1:
+
+- Markdown rendering for answers (`web/src/components/Answer.tsx`, `web/src/lib/markdown.ts`),
+  with unfinished `**` closed while streaming and token updates batched per animation frame.
+- Dash filter (`src/dashes.py`) wired into `generate_answer`, `generate_chat_answer_stream` and
+  the chat fallback, with tests in `tests/` (`python -m pytest tests -q`).
+- Copy from section 4, including removal of both landing side panels. Brand is spelled "Jnana"
+  in the UI; Sanskrit terms inside content keep their diacritics.
+- Not done on purpose: the system prompt (owner's call, see 1.2), and every layout item in
+  section 2. The duplicate masthead and the wrong active tab are still there.
 
 How it was audited: the `baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`
 and `fixing-metadata` skills from github.com/ibelick/ui-skills (ui-skills.com itself is
@@ -120,7 +132,7 @@ One job: get a question asked, or start the path.
 - The composer sits in the hero and submits to `/ask?q=`.
 - The path section stays. Numerals, Sanskrit names and the vertical thread are real
   structure because the stages are an ordered sequence. Only the copy changes.
-- Delete both side panels. Move "719 passages indexed" into the footer line. Show the
+- Delete both side panels. Move the "N passages indexed" status (the chunk count from `/health`) into the footer line. Show the
   "backend unreachable" instruction in development builds only.
 
 ### 3.4 Settings

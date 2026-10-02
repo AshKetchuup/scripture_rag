@@ -13,7 +13,7 @@ const COMMENTATOR_NAMES: Record<string, string> = {
 
 function label(source: Source): string {
   if (source.chapter && source.verse) return `${source.chapter}.${source.verse}`;
-  return source.id ?? "—";
+  return source.id ?? "Passage";
 }
 
 function commentatorName(source: Source): string {
@@ -40,7 +40,7 @@ export default function Sources({ sources }: { sources: Source[] }) {
   return (
     <div className="mt-8 border-t border-rule/70 pt-5">
       <p className="mb-4 text-sm uppercase tracking-widest-xs text-ink-faint">
-        {sources.length} perspective{sources.length === 1 ? "" : "s"} consulted
+        Sources ({sources.length})
       </p>
       <ul className="space-y-1">
         {sources.map((source, index) => (

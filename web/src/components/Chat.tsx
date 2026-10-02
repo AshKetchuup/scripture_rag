@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { streamChat, type ChatMessage, type Source } from "@/lib/api";
+import Answer from "./Answer";
 import Sources from "./Sources";
 import Composer from "./Composer";
 
@@ -16,12 +17,16 @@ const OPENERS = [
   "Why does Arjuna set down his bow?",
 ];
 
-const PERSPECTIVE_COUNTS = [1, 2, 3, 4, 5];
+const COMMENTATOR_COUNTS = [1, 2, 3, 4, 5];
 
-function perspectiveCopy(count: number): string {
-  if (count === 1) return "One focused commentator for a direct reading.";
-  if (count === 5) return "All five traditions, when the retrieved material allows it.";
-  return `${count} distinct commentators for a broader reading.`;
+function commentators(count: number): string {
+  return `${count} commentator${count === 1 ? "" : "s"}`;
+}
+
+function commentatorCopy(count: number): string {
+  if (count === 1) return "Passages come from one commentator.";
+  if (count === 5) return "Passages come from all five commentators when the results include them.";
+  return `Passages come from up to ${count} different commentators.`;
 }
 
 export default function Chat({ seed }: { seed?: string }) {
@@ -33,6 +38,47 @@ export default function Chat({ seed }: { seed?: string }) {
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
+  // Tokens arrive far faster than the screen refreshes. They collect here and are applied
+  // once per animation frame, so the answer re-renders at most 60 times a second.
+  const pendingTokens = useRef("");
+  const tokenFrame = useRef<number | null>(null);
+
+  const patchAnswer = useCallback(
+    (patch: (turn: Turn) => Turn) =>
+      setTurns((current) =>
+        current.map((turn, index) => (index === current.length - 1 ? patch(turn) : turn)),
+      ),
+    [],
+  );
+
+  const flushTokens = useCallback(() => {
+    if (tokenFrame.current !== null) {
+      cancelAnimationFrame(tokenFrame.current);
+      tokenFrame.current = null;
+    }
+    const text = pendingTokens.current;
+    if (!text) return;
+    pendingTokens.current = "";
+    patchAnswer((turn) => ({ ...turn, content: turn.content + text }));
+  }, [patchAnswer]);
+
+  const queueToken = useCallback(
+    (text: string) => {
+      pendingTokens.current += text;
+      tokenFrame.current ??= requestAnimationFrame(() => {
+        tokenFrame.current = null;
+        flushTokens();
+      });
+    },
+    [flushTokens],
+  );
+
+  useEffect(
+    () => () => {
+      if (tokenFrame.current !== null) cancelAnimationFrame(tokenFrame.current);
+    },
+    [],
+  );
 
   const send = useCallback(
     async (question: string) => {
@@ -43,29 +89,28 @@ export default function Chat({ seed }: { seed?: string }) {
       setTurns([...history, { role: "assistant", content: "" }]);
       setStreaming(true);
 
-      const patchAnswer = (patch: (turn: Turn) => Turn) =>
-        setTurns((current) =>
-          current.map((turn, index) => (index === current.length - 1 ? patch(turn) : turn)),
-        );
-
       try {
         await streamChat(
           history.map(({ role, content }) => ({ role, content })),
           { commentatorCount },
           {
             onSources: (sources) => patchAnswer((turn) => ({ ...turn, sources })),
-            onToken: (text) => patchAnswer((turn) => ({ ...turn, content: turn.content + text })),
+            onToken: queueToken,
             onError: (message) => patchAnswer((turn) => ({ ...turn, error: message })),
           },
         );
       } catch (exception) {
-        const message = exception instanceof Error ? exception.message : String(exception);
-        patchAnswer((turn) => ({ ...turn, error: `Could not reach the backend — ${message}` }));
+        console.error("Chat request failed", exception);
+        patchAnswer((turn) => ({
+          ...turn,
+          error: "Can't reach the server. Check your connection and try again.",
+        }));
       } finally {
+        flushTokens();
         setStreaming(false);
       }
     },
-    [commentatorCount, streaming, turns],
+    [commentatorCount, flushTokens, patchAnswer, queueToken, streaming, turns],
   );
 
   useEffect(() => {
@@ -112,8 +157,8 @@ export default function Chat({ seed }: { seed?: string }) {
         <div className="mx-auto max-w-reading">
           <div className="mb-8 flex items-start justify-between gap-4 border-b border-rule/70 pb-5 sm:mb-10">
             <div>
-              <p className="font-display text-3xl leading-none text-ink sm:text-4xl">Jñāna</p>
-              <p className="mt-2 text-sm text-ink-faint sm:text-base">A grounded guide through the Gītā</p>
+              <p className="font-display text-3xl leading-none text-ink sm:text-4xl">Jnana</p>
+              <p className="mt-2 text-sm text-ink-faint sm:text-base">Ask about the Bhagavad Gita</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <button
@@ -130,23 +175,17 @@ export default function Chat({ seed }: { seed?: string }) {
                 aria-expanded={settingsOpen}
                 className="min-h-11 border-b border-gold px-2 font-display text-xl text-ink transition-colors hover:text-gold"
               >
-                Tune
+                Settings
               </button>
             </div>
           </div>
 
           {settingsOpen && (
-            <section className="animate-fade-rise mb-8 border border-rule bg-surface p-5 sm:mb-10 sm:p-7" aria-label="Jnana settings">
-              <div>
-                <p className="text-sm uppercase tracking-widest-xs text-ink-faint">Reading mode</p>
-                <h2 className="mt-3 font-display text-3xl font-light text-ink">Choose your perspectives</h2>
-                <p className="mt-3 text-base leading-relaxed text-ink-soft">
-                  Jñāna selects one relevant passage from each commentator, where the query and corpus allow it.
-                </p>
-              </div>
+            <section className="animate-fade-rise mb-8 border border-rule bg-surface p-5 sm:mb-10 sm:p-7" aria-label="Settings">
+              <h2 className="font-display text-3xl font-light text-ink">Commentators</h2>
 
-              <div className="mt-6 grid grid-cols-5 gap-2" role="group" aria-label="Number of commentators">
-                {PERSPECTIVE_COUNTS.map((count) => (
+              <div className="mt-5 grid grid-cols-5 gap-2" role="group" aria-label="Number of commentators">
+                {COMMENTATOR_COUNTS.map((count) => (
                   <button
                     key={count}
                     type="button"
@@ -162,7 +201,7 @@ export default function Chat({ seed }: { seed?: string }) {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-base leading-relaxed text-ink-soft">{perspectiveCopy(commentatorCount)}</p>
+              <p className="mt-3 text-base leading-relaxed text-ink-soft">{commentatorCopy(commentatorCount)}</p>
 
               <button
                 type="button"
@@ -171,26 +210,25 @@ export default function Chat({ seed }: { seed?: string }) {
                 className="mt-7 flex min-h-14 w-full items-center justify-between gap-5 border-t border-rule pt-5 text-left"
               >
                 <span>
-                  <span className="block font-display text-2xl text-ink">Retrieved passages</span>
+                  <span className="block font-display text-2xl text-ink">Show sources</span>
                   <span className="mt-1 block text-sm leading-relaxed text-ink-faint sm:text-base">
-                    Show the verses and commentaries beneath each answer.
+                    List the verses behind each answer.
                   </span>
                 </span>
                 <span className={`shrink-0 border px-3 py-1 text-sm uppercase tracking-widest-xs ${showSources ? "border-gold text-gold" : "border-rule text-ink-faint"}`}>
-                  {showSources ? "Shown" : "Hidden"}
+                  {showSources ? "On" : "Off"}
                 </span>
               </button>
-              <p className="mt-5 text-sm leading-relaxed text-ink-faint">These choices are saved on this device and apply to your next question.</p>
             </section>
           )}
 
           {turns.length === 0 && (
             <div className="animate-fade-rise text-center">
               <p className="diamond font-display text-4xl font-light leading-tight text-ink sm:text-5xl">
-                Ask, and the verse will answer.
+                Ask about the Gita
               </p>
               <p className="mx-auto mt-5 max-w-reading text-base leading-relaxed text-ink-faint sm:text-lg">
-                Start with a question. Jñāna will bring together {commentatorCount} perspective{commentatorCount === 1 ? "" : "s"} and cite the passages it uses.
+                Answers draw on {commentators(commentatorCount)} and cite each verse.
               </p>
               <ul className="mt-8 space-y-2 text-left sm:mt-10 sm:space-y-3">
                 {OPENERS.map((opener) => (
@@ -212,28 +250,26 @@ export default function Chat({ seed }: { seed?: string }) {
             <article key={index} className="animate-fade-rise mb-10 sm:mb-12">
               {turn.role === "user" ? (
                 <>
-                  <p className="mb-2 text-sm uppercase tracking-widest-xs text-ink-faint">Asked</p>
+                  <p className="sr-only">You asked</p>
                   <p className="border-l-2 border-gold-soft pl-4 font-display text-2xl leading-relaxed text-ink sm:pl-5 sm:text-3xl">
                     {turn.content}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="mb-3 text-sm uppercase tracking-widest-xs text-ink-faint">Jñāna</p>
+                  <p className="sr-only">Answer</p>
                   {turn.content && (
-                    <div className="whitespace-pre-wrap text-[17px] leading-[1.95] text-ink-soft sm:text-lg">
-                      {turn.content}
-                    </div>
+                    <Answer text={turn.content} streaming={streaming && index === turns.length - 1} />
                   )}
                   {!turn.content && !turn.error && (
                     <p className="animate-pulse-soft font-display text-xl text-ink-faint">
-                      {turn.sources ? "Composing a grounded answer…" : `Gathering ${commentatorCount} perspective${commentatorCount === 1 ? "" : "s"}…`}
+                      {turn.sources ? "Writing the answer…" : "Searching the commentaries…"}
                     </p>
                   )}
                   {turn.error && (
                     <div className="mt-2 border-l-2 border-gold pl-4">
                       <p className="text-base leading-relaxed text-ink-soft">
-                        No answer could be composed — the retrieved passages are still available in this conversation.
+                        Could not generate an answer.{showSources && turn.sources && turn.sources.length > 0 ? " The passages found are listed below." : ""}
                       </p>
                       <p className="mt-1 text-sm leading-relaxed text-ink-faint">{turn.error}</p>
                     </div>

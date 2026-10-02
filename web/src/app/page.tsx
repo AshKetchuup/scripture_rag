@@ -5,65 +5,50 @@ import BackendStatus from "@/components/BackendStatus";
 export default function Home() {
   return (
     <main className="mx-auto max-w-6xl px-5 sm:px-8">
-      <section className="grid gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-20">
-        <div>
-          <p className="text-sm uppercase tracking-widest-xs text-ink-faint">
-            Seven hundred verses · Eighteen chapters
-          </p>
-          <h1 className="mt-7 max-w-3xl font-display text-5xl font-light leading-[0.98] text-ink sm:text-7xl lg:text-8xl">
-            Walk the wisdom.
-            <span className="block text-ink-faint">Return to yourself.</span>
-          </h1>
-          <p className="mt-8 max-w-reading text-lg leading-[1.8] text-ink-soft sm:text-xl">
-            Begin with the human question at the heart of the Gītā. Move through six clear stages,
-            then bring your own questions to Jñāna along the way.
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <a
-              href="#path"
-              className="border-b-2 border-gold pb-2 font-display text-2xl text-ink transition-colors hover:text-gold"
-            >
-              Begin the path
-            </a>
-            <Link
-              href="/ask"
-              className="border-b border-transparent pb-2 font-display text-xl text-ink-faint transition-colors hover:border-rule hover:text-ink"
-            >
-              Ask Jñāna
-            </Link>
-          </div>
-        </div>
-
-        <aside className="border-l-2 border-gold/70 pl-6 lg:pb-3">
-          <p className="text-sm uppercase tracking-widest-xs text-ink-faint">Your companion</p>
-          <h2 className="mt-3 font-display text-4xl font-light text-ink">Jñāna</h2>
-          <p className="mt-3 text-base leading-relaxed text-ink-soft">
-            A source-grounded conversation with the Gītā and its classical commentators.
-          </p>
+      <section className="py-20 sm:py-28">
+        <p className="text-sm uppercase tabular-nums tracking-widest-xs text-ink-faint">
+          719 verses · 18 chapters · 5 commentators
+        </p>
+        <h1 className="mt-7 max-w-4xl text-balance font-display text-5xl font-light leading-[1.02] text-ink sm:text-7xl lg:text-8xl">
+          Jnana: explore Eastern wisdom
+        </h1>
+        <p className="mt-8 max-w-reading text-pretty text-lg leading-[1.8] text-ink-soft sm:text-xl">
+          Ask a question about the Bhagavad Gita. Each answer cites the verse and the commentator.
+          Today the library is the Gita and five English commentaries.
+        </p>
+        <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
           <Link
-            href="/ask?q=What%20does%20the%20Gita%20say%20about%20doing%20my%20duty%20without%20attachment%20to%20the%20results%3F"
-            className="mt-6 inline-flex items-center gap-3 font-display text-xl text-gold transition-colors hover:text-ink"
+            href="/ask"
+            className="border-b-2 border-gold pb-2 font-display text-2xl text-ink transition-colors hover:text-gold"
           >
-            Enter the conversation <span aria-hidden>→</span>
+            Ask a question
           </Link>
-        </aside>
+          <a
+            href="#path"
+            className="border-b border-transparent pb-2 font-display text-xl text-ink-faint transition-colors hover:border-rule hover:text-ink"
+          >
+            Read it in six stages
+          </a>
+        </div>
       </section>
 
       <div className="rule" />
 
-      <section id="path" className="grid gap-14 py-20 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-20">
-        <div>
+      <section id="path" className="py-20">
+        <div className="max-w-4xl">
           <div className="flex items-end justify-between gap-6">
             <div>
               <p className="diamond text-sm uppercase tracking-widest-xs text-ink-faint">The learning path</p>
-              <h2 className="mt-5 font-display text-4xl font-light text-ink sm:text-5xl">One teaching, six returns.</h2>
+              <h2 className="mt-5 text-balance font-display text-4xl font-light text-ink sm:text-5xl">
+                Six stages through the Gita
+              </h2>
             </div>
-            <p className="hidden max-w-[15rem] text-right text-base leading-relaxed text-ink-faint sm:block">
-              Choose a stage to open a guided conversation with Jñāna.
+            <p className="hidden max-w-[15rem] text-pretty text-right text-base leading-relaxed text-ink-faint sm:block">
+              Each stage opens a question on that part of the text.
             </p>
           </div>
 
-          <ol className="relative mt-12 max-w-4xl sm:mt-16">
+          <ol className="relative mt-12 sm:mt-16">
             {/* The single vertical thread the whole path hangs from. */}
             <span
               aria-hidden
@@ -92,43 +77,27 @@ export default function Home() {
                     </h3>
                     <span className="font-display text-xl text-ink-faint sm:text-2xl">{stage.title}</span>
                   </div>
-                  <p className="mt-4 max-w-reading text-base leading-[1.85] text-ink-soft sm:text-lg">
+                  <p className="mt-4 max-w-reading text-pretty text-base leading-[1.85] text-ink-soft sm:text-lg">
                     {stage.summary}
                   </p>
                   <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm uppercase tracking-widest-xs text-ink-faint">
                     <span>{stage.chapters}</span>
-                    <span className="text-gold">{index === 0 ? "Begin here" : "Explore with Jñāna"}</span>
+                    <span className="text-gold">{index === 0 ? "Start here" : "Ask about this stage"}</span>
                   </div>
                 </Link>
               </li>
             ))}
           </ol>
         </div>
-
-        <aside className="self-start border border-rule bg-surface p-6 lg:sticky lg:top-28">
-          <p className="text-sm uppercase tracking-widest-xs text-ink-faint">A question to begin</p>
-          <p className="mt-5 font-display text-2xl leading-snug text-ink">
-            “What is the right action when every choice feels difficult?”
-          </p>
-          <p className="mt-4 text-base leading-relaxed text-ink-soft">
-            The Gītā begins at a moment of uncertainty, not certainty. Jñāna can help you trace its response.
-          </p>
-          <Link
-            href="/ask?q=Why%20does%20Arjuna%20refuse%20to%20fight%2C%20and%20how%20does%20Krishna%20first%20answer%20him%3F"
-            className="mt-7 inline-flex border-b border-gold pb-1 font-display text-xl text-ink transition-colors hover:text-gold"
-          >
-            Reflect with Jñāna
-          </Link>
-          <div className="mt-8 border-t border-rule pt-5">
-            <BackendStatus />
-          </div>
-        </aside>
       </section>
 
       <div className="rule" />
 
-      <footer className="py-10 text-center text-sm uppercase tracking-widest-xs text-ink-faint">
-        Grounded in the Bhagavad Gītā · answers cite chapter, verse, and commentator
+      <footer className="grid gap-3 py-10 text-center text-sm text-ink-faint">
+        <p className="uppercase tracking-widest-xs">Source: Bhagavad Gita, 719 verses, five English commentaries.</p>
+        <div className="flex justify-center">
+          <BackendStatus />
+        </div>
       </footer>
     </main>
   );

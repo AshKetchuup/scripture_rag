@@ -31,7 +31,7 @@ export default function Composer({ onSend, disabled }: Props) {
             ref={field}
             rows={1}
             value={value}
-            placeholder="Ask of the Gītā…"
+            placeholder="Ask a question about the Gita"
             onChange={(event) => {
               setValue(event.target.value);
               grow(event.target);
