@@ -1,10 +1,9 @@
 # UI plan: Jnana web app
 
-**Status: step 1 of section 6 is built** (the two bugs and the copy). Everything else is still
-plan. Scope is the Next.js app in `web/`; the Streamlit `app/ui.py` is a throwaway and is left
-alone.
+**Status: steps 1 and 2 of section 6 are built.** Everything else is still plan. Scope is the
+Next.js app in `web/`; the Streamlit `app/ui.py` is a throwaway and is left alone.
 
-Built in step 1:
+Step 1 (the two bugs and the copy):
 
 - Markdown rendering for answers (`web/src/components/Answer.tsx`, `web/src/lib/markdown.ts`),
   with unfinished `**` closed while streaming and token updates batched per animation frame.
@@ -12,14 +11,32 @@ Built in step 1:
   the chat fallback, with tests in `tests/` (`python -m pytest tests -q`).
 - Copy from section 4, including removal of both landing side panels. Brand is spelled "Jnana"
   in the UI; Sanskrit terms inside content keep their diacritics.
-- Not done on purpose: the system prompt (owner's call, see 1.2), and every layout item in
-  section 2. The duplicate masthead and the wrong active tab are still there.
+- Not done on purpose: the system prompt (owner's call, see 1.2).
 
-How it was audited: the `baseline-ui`, `fixing-accessibility`, `fixing-motion-performance`
-and `fixing-metadata` skills from github.com/ibelick/ui-skills (ui-skills.com itself is
-blocked from the build environment, so the rules were read from the repo). Contrast ratios
-are computed from the tokens in `web/src/app/globals.css`. Pixel heights are estimates from
-Tailwind classes, not browser measurements.
+Step 2 (shell and composer, section 2 items 1 to 9):
+
+- Header is 56px, a client component with `aria-current` on the right tab. On `/ask` it holds
+  "New chat" and "Settings" (rendered into the header through a portal from `Chat`), and the nav
+  is hidden below `sm` to make room. The in-page masthead is gone.
+- Composer has an accessible name, a filled Ask button that becomes Stop while streaming, a
+  "Jump to latest" button, and hides the "Shift + Enter" hint on touch devices
+  (`pointer: coarse`).
+- Auto-scroll follows a streaming answer only while the reader is within 80px of the end, and
+  scrolls the document to its end instead of aligning a sentinel behind the composer.
+- Stop aborts the request (`AbortController`), keeps the partial answer, and shows "Stopped."
+- `dvh` via a flex column on `<body>` instead of `100vh`; `viewport-fit=cover`; safe-area insets
+  on the header and the sides.
+- Contrast: `--ink-faint` `#6b6152` (5.40:1), new `--gold-ink` `#86651d` (4.79:1) for gold text,
+  placeholder and hint at full `ink-faint`.
+- Measured in a browser at 390x844 after the change: header 57px, composer 87px, 144px always on
+  screen (17%), against about 203px (24%) before.
+
+Known follow-up, not built: after Stop the browser disconnects, but from reading `app/chat.py`
+the producer thread keeps generating until the provider finishes (`finally: await task`), so a
+stopped answer still spends its quota. It needs a cancel flag checked between chunks. Not
+measured.
+
+Still open from section 2: items 10 to 17 (step 3 onwards).
 
 ---
 

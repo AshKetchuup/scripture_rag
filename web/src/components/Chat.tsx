@@ -1,15 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { streamChat, type ChatMessage, type Source } from "@/lib/api";
 import Answer from "./Answer";
 import Sources from "./Sources";
 import Composer from "./Composer";
+import { HEADER_ACTIONS_ID } from "./Header";
 
 interface Turn extends ChatMessage {
   sources?: Source[];
   error?: string;
+  /** The reader pressed Stop. Whatever had arrived is kept. */
+  stopped?: boolean;
 }
+
+/** Follow a streaming answer only while the reader is within this many pixels of the end. */
+const FOLLOW_THRESHOLD = 80;
+
+const distanceFromEnd = () =>
+  document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+
+const scrollToEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight });
 
 const OPENERS = [
   "What does the Gita say about doing your duty without attachment to the results?",
@@ -36,8 +48,11 @@ export default function Chat({ seed }: { seed?: string }) {
   const [showSources, setShowSources] = useState(true);
   const [commentatorCount, setCommentatorCount] = useState(3);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-  const bottom = useRef<HTMLDivElement>(null);
+  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null);
+  const [awayFromEnd, setAwayFromEnd] = useState(false);
   const seeded = useRef(false);
+  const follow = useRef(true); // keep the newest text in view as it arrives
+  const abort = useRef<AbortController | null>(null);
   // Tokens arrive far faster than the screen refreshes. They collect here and are applied
   // once per animation frame, so the answer re-renders at most 60 times a second.
   const pendingTokens = useRef("");
@@ -76,6 +91,7 @@ export default function Chat({ seed }: { seed?: string }) {
   useEffect(
     () => () => {
       if (tokenFrame.current !== null) cancelAnimationFrame(tokenFrame.current);
+      abort.current?.abort();
     },
     [],
   );
@@ -86,6 +102,10 @@ export default function Chat({ seed }: { seed?: string }) {
       if (!trimmed || streaming) return;
 
       const history: Turn[] = [...turns, { role: "user", content: trimmed }];
+      const controller = new AbortController();
+      abort.current = controller;
+      follow.current = true; // asking always brings you to the new answer
+      setAwayFromEnd(false);
       setTurns([...history, { role: "assistant", content: "" }]);
       setStreaming(true);
 
@@ -98,20 +118,28 @@ export default function Chat({ seed }: { seed?: string }) {
             onToken: queueToken,
             onError: (message) => patchAnswer((turn) => ({ ...turn, error: message })),
           },
+          controller.signal,
         );
       } catch (exception) {
-        console.error("Chat request failed", exception);
-        patchAnswer((turn) => ({
-          ...turn,
-          error: "Can't reach the server. Check your connection and try again.",
-        }));
+        if (controller.signal.aborted) {
+          patchAnswer((turn) => ({ ...turn, stopped: true }));
+        } else {
+          console.error("Chat request failed", exception);
+          patchAnswer((turn) => ({
+            ...turn,
+            error: "Can't reach the server. Check your connection and try again.",
+          }));
+        }
       } finally {
         flushTokens();
+        abort.current = null;
         setStreaming(false);
       }
     },
     [commentatorCount, flushTokens, patchAnswer, queueToken, streaming, turns],
   );
+
+  const stop = useCallback(() => abort.current?.abort(), []);
 
   useEffect(() => {
     const sourcePreference = window.localStorage.getItem("jnana-show-sources");
@@ -131,9 +159,28 @@ export default function Chat({ seed }: { seed?: string }) {
     }
   }, [preferencesLoaded, seed, send]);
 
+  useEffect(() => setActionsHost(document.getElementById(HEADER_ACTIONS_ID)), []);
+
+  // Track whether the reader is at the end. Scrolling up to re-read pauses the follow.
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const onScroll = () => {
+      const near = distanceFromEnd() < FOLLOW_THRESHOLD;
+      follow.current = near;
+      setAwayFromEnd(!near);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (follow.current && turns.length > 0) scrollToEnd();
   }, [turns]);
+
+  const jumpToLatest = () => {
+    follow.current = true;
+    setAwayFromEnd(false);
+    scrollToEnd();
+  };
 
   const updateSourcesVisibility = (next: boolean) => {
     setShowSources(next);
@@ -152,36 +199,37 @@ export default function Chat({ seed }: { seed?: string }) {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-5rem)] flex-col">
-      <div className="flex-1 px-4 pb-44 pt-8 sm:px-8 sm:pt-12">
-        <div className="mx-auto max-w-reading">
-          <div className="mb-8 flex items-start justify-between gap-4 border-b border-rule/70 pb-5 sm:mb-10">
-            <div>
-              <p className="font-display text-3xl leading-none text-ink sm:text-4xl">Jnana</p>
-              <p className="mt-2 text-sm text-ink-faint sm:text-base">Ask about the Bhagavad Gita</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={newConversation}
-                disabled={streaming || turns.length === 0}
-                className="min-h-11 border-b border-transparent px-2 text-sm uppercase tracking-widest-xs text-ink-faint transition-colors hover:border-rule hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                New
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen((open) => !open)}
-                aria-expanded={settingsOpen}
-                className="min-h-11 border-b border-gold px-2 font-display text-xl text-ink transition-colors hover:text-gold"
-              >
-                Settings
-              </button>
-            </div>
-          </div>
+    <div className="flex flex-1 flex-col">
+      {actionsHost &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              onClick={newConversation}
+              disabled={streaming || turns.length === 0}
+              className="min-h-11 px-3 text-base text-ink-faint transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              New chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((open) => !open)}
+              aria-expanded={settingsOpen}
+              aria-controls="settings-panel"
+              className={`min-h-11 border-b px-3 text-base text-ink transition-colors hover:text-gold-ink ${
+                settingsOpen ? "border-gold" : "border-transparent"
+              }`}
+            >
+              Settings
+            </button>
+          </>,
+          actionsHost,
+        )}
 
+      <div className="flex-1 px-4 pb-44 pt-6 sm:px-8 sm:pt-10">
+        <div className="mx-auto max-w-reading">
           {settingsOpen && (
-            <section className="animate-fade-rise mb-8 border border-rule bg-surface p-5 sm:mb-10 sm:p-7" aria-label="Settings">
+            <section id="settings-panel" className="animate-fade-rise mb-8 border border-rule bg-surface p-5 sm:mb-10 sm:p-7" aria-label="Settings">
               <h2 className="font-display text-3xl font-light text-ink">Commentators</h2>
 
               <div className="mt-5 grid grid-cols-5 gap-2" role="group" aria-label="Number of commentators">
@@ -193,8 +241,8 @@ export default function Chat({ seed }: { seed?: string }) {
                     aria-pressed={commentatorCount === count}
                     className={`min-h-12 border font-display text-2xl transition-colors ${
                       commentatorCount === count
-                        ? "border-gold bg-gold text-parchment"
-                        : "border-rule bg-parchment text-ink hover:border-gold hover:text-gold"
+                        ? "border-gold-ink bg-gold-ink text-parchment"
+                        : "border-rule bg-parchment text-ink hover:border-gold hover:text-gold-ink"
                     }`}
                   >
                     {count}
@@ -215,7 +263,7 @@ export default function Chat({ seed }: { seed?: string }) {
                     List the verses behind each answer.
                   </span>
                 </span>
-                <span className={`shrink-0 border px-3 py-1 text-sm uppercase tracking-widest-xs ${showSources ? "border-gold text-gold" : "border-rule text-ink-faint"}`}>
+                <span className={`shrink-0 border px-3 py-1 text-sm uppercase tracking-widest-xs ${showSources ? "border-gold-ink text-gold-ink" : "border-rule text-ink-faint"}`}>
                   {showSources ? "On" : "Off"}
                 </span>
               </button>
@@ -236,7 +284,7 @@ export default function Chat({ seed }: { seed?: string }) {
                     <button
                       type="button"
                       onClick={() => void send(opener)}
-                      className="min-h-14 w-full border-b border-rule/70 py-3 text-left font-display text-xl leading-snug text-ink-soft transition-colors hover:text-gold sm:text-2xl"
+                      className="min-h-14 w-full border-b border-rule/70 py-3 text-left font-display text-xl leading-snug text-ink-soft transition-colors hover:text-gold-ink sm:text-2xl"
                     >
                       {opener}
                     </button>
@@ -261,7 +309,7 @@ export default function Chat({ seed }: { seed?: string }) {
                   {turn.content && (
                     <Answer text={turn.content} streaming={streaming && index === turns.length - 1} />
                   )}
-                  {!turn.content && !turn.error && (
+                  {!turn.content && !turn.error && !turn.stopped && (
                     <p className="animate-pulse-soft font-display text-xl text-ink-faint">
                       {turn.sources ? "Writing the answer…" : "Searching the commentaries…"}
                     </p>
@@ -274,16 +322,22 @@ export default function Chat({ seed }: { seed?: string }) {
                       <p className="mt-1 text-sm leading-relaxed text-ink-faint">{turn.error}</p>
                     </div>
                   )}
+                  {turn.stopped && <p className="mt-3 text-sm text-ink-faint">Stopped.</p>}
                   {showSources && turn.sources && <Sources sources={turn.sources} />}
                 </>
               )}
             </article>
           ))}
-          <div ref={bottom} />
         </div>
       </div>
 
-      <Composer onSend={send} disabled={streaming} />
+      <Composer
+        onSend={send}
+        onStop={stop}
+        streaming={streaming}
+        showJump={streaming && awayFromEnd}
+        onJump={jumpToLatest}
+      />
     </div>
   );
 }

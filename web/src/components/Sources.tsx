@@ -51,9 +51,9 @@ export default function Sources({ sources }: { sources: Source[] }) {
               className="flex w-full items-baseline gap-3 py-1 text-left transition-colors hover:text-ink"
               aria-expanded={open === index}
             >
-              <span className="font-display text-xl text-gold">{label(source)}</span>
+              <span className="font-display text-xl text-gold-ink">{label(source)}</span>
               <span className="text-sm text-ink-faint">{commentatorName(source)}</span>
-              <span className="ml-auto text-sm text-ink-faint/70">{open === index ? "Close" : "Read"}</span>
+              <span className="ml-auto text-sm text-ink-faint">{open === index ? "Close" : "Read"}</span>
             </button>
             {open === index && (
               <p className="animate-fade-rise max-h-80 overflow-y-auto whitespace-pre-line border-l border-gold-soft py-3 pl-5 text-base leading-relaxed text-ink-soft">

@@ -19,7 +19,7 @@ export default function Home() {
         <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
           <Link
             href="/ask"
-            className="border-b-2 border-gold pb-2 font-display text-2xl text-ink transition-colors hover:text-gold"
+            className="border-b-2 border-gold pb-2 font-display text-2xl text-ink transition-colors hover:text-gold-ink"
           >
             Ask a question
           </Link>
@@ -71,8 +71,8 @@ export default function Home() {
                     }`}
                   />
                   <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                    <span className="font-display text-lg text-gold">{stage.numeral}</span>
-                    <h3 className="font-display text-3xl font-light text-ink transition-colors group-hover:text-gold sm:text-4xl">
+                    <span className="font-display text-lg text-gold-ink">{stage.numeral}</span>
+                    <h3 className="font-display text-3xl font-light text-ink transition-colors group-hover:text-gold-ink sm:text-4xl">
                       {stage.sanskrit}
                     </h3>
                     <span className="font-display text-xl text-ink-faint sm:text-2xl">{stage.title}</span>
@@ -82,7 +82,7 @@ export default function Home() {
                   </p>
                   <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm uppercase tracking-widest-xs text-ink-faint">
                     <span>{stage.chapters}</span>
-                    <span className="text-gold">{index === 0 ? "Start here" : "Ask about this stage"}</span>
+                    <span className="text-gold-ink">{index === 0 ? "Start here" : "Ask about this stage"}</span>
                   </div>
                 </Link>
               </li>
