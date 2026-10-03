@@ -1,8 +1,17 @@
 # Graph retrieval — lecture + implementation plan
 
-Companion to `docs/ROADMAP.md` (Week 4). Read the diagnosis first: **two of the three
-problems you want a graph to solve are not graph problems**, and building a graph before
-fixing them will hide the real bugs behind a more impressive-looking system.
+**Track B** of `docs/PLAN.md`; companion to `docs/ROADMAP.md` (Week 4). Scheduled *after*
+the cross-encoder reranker (`docs/RERANKER.md`) — see §1.4 for why that ordering is not
+arbitrary.
+
+Read the diagnosis first: **two of the three problems you want a graph to solve are not
+graph problems**, and building a graph before fixing them will hide the real bugs behind
+a more impressive-looking system.
+
+Baseline to beat, golden set **v2**, k=5, 40 questions: `hybrid 0.4417 / 0.4396`,
+`dense 0.3979 / 0.3873`. The v1 numbers quoted below (0.3604, 0.3854, …) are from a
+different labelling of the gold and are kept only to show the deltas they were measured
+as. Never compare a v1 row with a v2 row.
 
 ---
 
@@ -134,6 +143,19 @@ corpora. Your corpus is 719 verses. Reasons to keep expectations calibrated:
 for the capability (`comparative`, `concept-bridge`, `cross-reference`). If it doesn't win
 there, it has no justification — and "we measured it and it didn't help" is a genuinely
 strong result to be able to state.
+
+## 1.4 Why the reranker comes first
+
+The dilution problem above has a direct remedy, and it is the reason `docs/PLAN.md` puts
+the cross-encoder ahead of this track. Graph expansion widens the candidate pool; a
+cross-encoder sitting *after* the fusion is precisely the precision filter that makes a
+wider pool safe to produce. Three legs feeding thirty candidates into a reranker that
+keeps five is a coherent design. Three legs feeding five candidates straight to the LLM
+is a coin flip weighted by RRF.
+
+So build the reranker first, then measure the graph leg **with reranking on**. Measuring
+it without is measuring expansion with no filter, which will understate the graph and
+send you tuning edge weights to fix a problem that lives in a different stage.
 
 ---
 
@@ -447,11 +469,16 @@ This is the deliverable, and it's what makes the work legible to an interviewer:
 
 | run | overall recall@5 | comparative | concept-bridge | cross-ref |
 |---|---|---|---|---|
-| dense | 0.2875 | | | |
-| hybrid (current) | 0.3604 | | | |
+| dense | 0.3979 | | | |
+| hybrid (current) | 0.4417 | | | |
+| + cross-encoder reranker (`docs/RERANKER.md`) | | | | |
 | + multi-value filter (Part 2) | | | | |
-| + folding & expansion (Part 3) | | | | |
+| + concept expansion (Part 3) | | | | |
 | + graph leg (Part 5) | | | | |
+
+All rows on golden **v2**. If you re-annotate the gold mid-way, the table restarts —
+that is the cost of re-labelling and the reason to finish the ablation before touching
+`golden.jsonl` again.
 
 Each row is one `eval/run.py` invocation with a `--label`. `by_category.csv` gives the
 per-category columns via `run_id`.
@@ -466,10 +493,13 @@ judgement than an unmeasured win.
 
 # Sequencing
 
+Mirrors `docs/PLAN.md`; this table is the graph-track detail.
+
 | # | work | effort | expected impact |
 |---|---|---|---|
-| 0 | ~~bge query prefix~~ **DONE** | — | dense 0.2875 → **0.3833** |
+| 0 | ~~bge query prefix~~ **DONE** | — | dense 0.2875 → **0.3833** (v1 gold) |
 | 0b | ~~Unicode folding in `tokenize()`~~ **DONE** | — | `sanskrit-term` 0.500 → **0.750** |
+| 0c | Week-3 diagnostic metrics + cross-encoder reranker | — | separate tracks — `docs/RERANKER.md`. Do both before step 1 |
 | 1 | Multi-value commentator filter + `$in` | ~2h | **fixes comparison outright** |
 | 2 | Comparison intent + prompt + diversity bypass | ~2h | makes answers actually comparative |
 | 4 | Concept lexicon (~80 terms, curated) | ~3h | reused 3 times |

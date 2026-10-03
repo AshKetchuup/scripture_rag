@@ -35,7 +35,6 @@ instead, as described below.
    | Variable | Value |
    |---|---|
    | `GEMINI_API_KEY` | Your Gemini API key, stored only in Railway |
-   | `LLM_PROVIDER` | `gemini` |
    | `LLM_MODEL` | `gemini-flash-lite-latest` |
    | `RETRIEVAL_TOP_K` | `8` |
    | `RATE_LIMIT_REQUESTS` | `20` |
@@ -109,7 +108,6 @@ the frontend service and redeploy it.
 |---|---|---|
 | `APP_ENV` | `production` | Keeps injected platform variables ahead of any local dotenv file. |
 | `GEMINI_API_KEY` | — | Required Railway secret; never commit it. |
-| `LLM_PROVIDER` | `gemini` | Keep aligned with the Gemini key. |
 | `LLM_MODEL` | `gemini-flash-lite-latest` | Generation model. |
 | `RETRIEVAL_TOP_K` | `5` | This deployment uses `8` for a broader answer context. |
 | `RATE_LIMIT_REQUESTS` | `20` | Per-process, per-IP limit per minute; `0` disables it. |

@@ -8,6 +8,10 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 import embeddings as rag
+import rerank
+import windows
+
+RERANK_ENABLED = os.getenv("RERANK", "0") == "1"
 
 # "BG2.47", "2.47", "2:47" — the optional BG prefix matters because ids look like
 # "BG2.47" and \b never fires between the "G" and the "2".
@@ -327,6 +331,9 @@ def dense_candidates(collection, query: str, pool: int, where: dict | None) -> t
     against these 768-dim bge vectors. embed_query (not embed_texts) also applies
     bge's asymmetric query instruction prefix; documents are indexed without it.
     """
+    if windows.DENSE_UNIT == "window":  # long commentaries: rank parents by their windows
+        return windows.dense_parent_candidates(query, pool, where)
+
     query_vector = rag.embed_query(query)
     results = collection.query(
         query_embeddings=[query_vector],
@@ -425,16 +432,12 @@ def retrieve_hybrid(
                 "filters": filters,
             }
         )
-        if len(hits) >= top_k:
+        if len(hits) >= max(top_k, rerank.RERANK_POOL if RERANK_ENABLED else top_k):
             break
-    return hits
+    if RERANK_ENABLED:
+        return rerank.rerank_hits(query, hits, top_k)
+    return hits[:top_k]
 
-
-# ----------------------------------------------------------------------------
-# Dispatcher — the single retrieval entry point the CLI / API / UI all call, so
-# switching methods is one env var instead of an edit in four files.
-# RETRIEVAL_METHOD = hybrid (default) | dense | graph
-# ----------------------------------------------------------------------------
 def retrieve(
     collection,
     query: str,
@@ -443,10 +446,7 @@ def retrieve(
     question: str | None = None,
     context: str | None = None,
 ) -> list[dict]:
-    """Route to a retriever. `method` wins; otherwise re-read RETRIEVAL_METHOD from the
-    environment on EVERY call, so parajnana's /method command takes effect by rewriting
-    os.environ. (It previously defaulted to "hybrid" as a parameter and never consulted
-    the env at all, which made /method silently a no-op.)"""
+    """Route to a retriever."""
     method = (method or os.getenv("RETRIEVAL_METHOD", "hybrid")).lower()
     if method == "dense":
         return rag.retrieve(collection, query, top_k)

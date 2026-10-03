@@ -168,8 +168,8 @@ def main() -> None:
     collection = load_collection()
 
     console.print(
-        f"[dim]embeddings: {rag.EMBEDDING_MODEL} ({rag.EMBEDDING_PROVIDER}) · "
-        f"generation: {rag.CHAT_MODEL} ({rag.CHAT_PROVIDER}) · retrieval: {RETRIEVAL_METHOD} · "
+        f"[dim]embeddings: {rag.EMBEDDING_MODEL} (local/{rag.LOCAL_EMBED_BACKEND}) · "
+        f"generation: {rag.CHAT_MODEL} (gemini) · retrieval: {RETRIEVAL_METHOD} · "
         f"{collection.count()} chunks indexed[/]\n"
         "[dim]type /help for commands, /exit to leave[/]\n"
     )

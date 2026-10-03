@@ -98,7 +98,7 @@ steps:
       - --min-instances=1
       - --max-instances=2
       - --timeout=300
-      - --set-env-vars=APP_ENV=production,LLM_PROVIDER=gemini,LLM_MODEL=gemini-flash-lite-latest,RETRIEVAL_TOP_K=8,RATE_LIMIT_REQUESTS=20
+      - --set-env-vars=APP_ENV=production,LLM_MODEL=gemini-flash-lite-latest,RETRIEVAL_TOP_K=8,RATE_LIMIT_REQUESTS=20
       - --set-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest
 
   # --- deploy the web app, pointed at the API just deployed -----------------

@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import embeddings as rag  # noqa: E402
+import windows  # noqa: E402
 
 
 def main() -> None:
@@ -13,6 +14,9 @@ def main() -> None:
         raise RuntimeError(f"No corpus documents found in {rag.RAW_DATA_DIR}")
 
     collection = rag.get_chroma_collection()
+    if windows.DENSE_UNIT == "window":
+        windows.index_windows(documents)
+
     existing_chunks = collection.count()
     if existing_chunks:
         print(f"[index] verified {existing_chunks} chunks", flush=True)
