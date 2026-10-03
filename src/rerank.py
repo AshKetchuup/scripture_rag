@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 
-RERANK_MODEL = os.getenv("RERANK_MODEL", "Xenova/ms-marco-MiniLM-L-6-v2")
+RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-base")
 RERANK_POOL = int(os.getenv("RERANK_POOL", "30"))
 
 # A cross-encoder truncates at 512 tokens; 2000 chars is roughly that. Measured on this
@@ -47,7 +47,6 @@ def rerank_input_text(hit: dict, max_chars: int = RERANK_INPUT_CHARS) -> str:
     function is where that judgement lives. Write down what you chose and why.
     """
 
-    reranker = get_reranker()
     commentator  = hit["meta"]["commentator"]
     verse_id     = hit["meta"]["_id"]
     chapter = hit["meta"]["chapter"]
@@ -79,7 +78,8 @@ def rerank_hits(query: str, hits: list[dict], top_k: int, pool: int = RERANK_POO
     enforces verse diversity or leaves that to the caller — and say which in the label of
     the results.csv row, because the two choices are not comparable.
     """
-
+    if hits is None:
+        return []
     reranker = get_reranker()
     scores = reranker.rerank(query, [rerank_input_text(hit) for hit in hits[:pool]])
     ranking = [(i, score) for i, score in enumerate(scores)]

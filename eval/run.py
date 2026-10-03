@@ -34,7 +34,6 @@ from pathlib import Path
 
 EVAL_DIR = Path(__file__).resolve().parent
 ROOT = EVAL_DIR.parent
-RERANK_MODEL = True
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(EVAL_DIR))
 

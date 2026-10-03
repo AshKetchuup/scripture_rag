@@ -75,21 +75,12 @@ COMMENTATOR_NAMES = {
 DOCUMENT_METADATA_FIELDS = ["_id", "chapter", "verse"]
 
 # ---- providers ----
-EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", "local").lower()
+# Embeddings are always local; LOCAL_EMBED_BACKEND is the only embedding switch.
 LOCAL_EMBED_BACKEND = os.getenv("LOCAL_EMBED_BACKEND", "fastembed").lower()
 CHAT_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").lower()
 
-DEFAULT_EMBEDDING_MODEL_BY_PROVIDER = {
-    "local": "BAAI/bge-base-en-v1.5",
-    "ollama": "nomic-embed-text",
-    "openai": "text-embedding-3-large",
-}
-DEFAULT_CHAT_MODEL_BY_PROVIDER = {"ollama": "llama3.1", "openai": "gpt-4o", "gemini": "gemini-2.0-flash"}
-
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL_BY_PROVIDER.get(
-    EMBEDDING_PROVIDER, "BAAI/bge-base-en-v1.5"
-)
-CHAT_MODEL = os.getenv("LLM_MODEL") or DEFAULT_CHAT_MODEL_BY_PROVIDER.get(CHAT_PROVIDER, "llama3.1")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL") or "BAAI/bge-base-en-v1.5"
+CHAT_MODEL = os.getenv("LLM_MODEL") or "gemini-flash-lite-latest"
 
 # ---- asymmetric retrieval ----
 # bge-*-v1.5 is trained ASYMMETRICALLY: the QUERY gets an instruction prefix, the
@@ -109,24 +100,14 @@ def default_query_instruction(model: str) -> str:
 
 QUERY_INSTRUCTION = os.getenv("QUERY_INSTRUCTION", default_query_instruction(EMBEDDING_MODEL))
 
-_embedding_dimensions_raw = os.getenv("EMBEDDING_DIMENSIONS", "").strip()
-EMBEDDING_DIMENSIONS: int | None = int(_embedding_dimensions_raw) if _embedding_dimensions_raw else None
-
 # A local batch of 256 peaks at ~8 GB RSS (attention is quadratic in the padded
 # batch length), which OOM-kills small CI runners; 32 peaks at ~2.3 GB and is no
 # slower. Override on memory-constrained machines.
-EMBEDDING_BATCH_SIZE_BY_PROVIDER = {"local": 256, "ollama": 64, "openai": 100}
-_embedding_batch_size_raw = os.getenv("EMBEDDING_BATCH_SIZE", "").strip()
-EMBEDDING_BATCH_SIZE = (
-    int(_embedding_batch_size_raw)
-    if _embedding_batch_size_raw
-    else EMBEDDING_BATCH_SIZE_BY_PROVIDER.get(EMBEDDING_PROVIDER, 128)
-)
+EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "").strip() or 256)
 
-# Cap per-text length so hosted providers never exceed their input token limit
-# (OpenAI 8191 tok; Ollama embed models often ~2-8k). Local models auto-truncate.
-MAX_EMBED_CHARS_BY_PROVIDER = {"local": 20000, "ollama": 8000, "openai": 24000}
-MAX_EMBED_CHARS = MAX_EMBED_CHARS_BY_PROVIDER.get(EMBEDDING_PROVIDER, 20000)
+# bge truncates at 512 tokens regardless (see src/windows.py); this cap only bounds
+# tokenizer work on the 35k-char outliers.
+MAX_EMBED_CHARS = 20000
 
 # 'hashing' backend: offline lexical embedding (hashed token counts, L2-normed).
 # No model download -> runs in firewalled envs. Crude vs neural, but a real
@@ -331,8 +312,7 @@ def index_documents(collection, documents: list[Document]) -> None:
         print(f"[index] Chroma already has {collection.count()} chunks — skipping embed/store.")
         return
 
-    label = EMBEDDING_PROVIDER if EMBEDDING_PROVIDER != "local" else f"local/{LOCAL_EMBED_BACKEND}"
-    print(f"[index] Embedding {len(documents)} chunks with '{EMBEDDING_MODEL}' ({label}) ...")
+    print(f"[index] Embedding {len(documents)} chunks with '{EMBEDDING_MODEL}' (local/{LOCAL_EMBED_BACKEND}) ...")
     for start in range(0, len(documents), EMBEDDING_BATCH_SIZE):
         batch = documents[start : start + EMBEDDING_BATCH_SIZE]
         vectors = embed_texts([document.get_content() for document in batch])
@@ -362,7 +342,7 @@ def embed_query(query: str) -> list[float]:
     lands in document-mode in the vector space. The 'hashing' backend is skipped: it is
     a lexical bag-of-tokens, so the instruction words would just be noise terms.
     """
-    instruction = "" if (EMBEDDING_PROVIDER == "local" and LOCAL_EMBED_BACKEND == "hashing") else QUERY_INSTRUCTION
+    instruction = "" if LOCAL_EMBED_BACKEND == "hashing" else QUERY_INSTRUCTION
     return embed_texts([instruction + query])[0]
 
 
@@ -383,7 +363,7 @@ def retrieve(collection, query: str, top_k: int = RETRIEVAL_TOP_K) -> list[dict]
 
 
 # ----------------------------------------------------------------------------
-# 5. Generate (grounded answer with citations) — Ollama / OpenAI / Gemini
+# 5. Generate (grounded answer with citations) — Gemini
 # ----------------------------------------------------------------------------
 def commentator_name(key: str | None) -> str:
     """Storage key -> the name a reader recognises ('prabhu' -> 'Prabhupada')."""
@@ -514,9 +494,9 @@ def main() -> None:
     try:
         require_generation_key()
         print(generate_answer(query, hits))
-    except Exception as exc:  # LLM unreachable (Ollama not running / firewalled) — retrieval already shown
+    except Exception as exc:  # no key / Gemini unreachable (firewalled) — retrieval already shown
         print(f"[generation skipped — {type(exc).__name__}: {str(exc)[:160]}]")
-        print("Retrieval works. For generation: run Ollama (`ollama serve` + `ollama pull llama3.1`), or set a cloud provider.")
+        print("Retrieval works. For generation: set GEMINI_API_KEY in .env.")
 
 
 if __name__ == "__main__":

@@ -61,7 +61,7 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
   — measured 1.76s vs 27.6s for the fastest local model on this GPU-less laptop.
   Use a **non-reasoning** model: Gemini 3.x flash burns 400–600 thinking tokens on a task
   that needs none (10–44s). The eval harness needs no LLM at all, so retrieval work stays
-  key-free; the Ollama path is dead code and is being deleted (`docs/CLEANUP.md`).
+  key-free. The local-LLM (Ollama) path was deleted (`docs/CLEANUP.md` C1).
   `load_dotenv(override=True)` — `.env` beats machine env vars, because a stale OS-level
   `GEMINI_API_KEY` silently shadowed the working one. Ship no `.env` when deploying.
 
@@ -77,7 +77,8 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
 - **This FundApps devcontainer FIREWALLS HuggingFace + all LLM APIs** (Gemini/OpenAI).
   Neural embeddings + generation CANNOT run here. To run offline in-container, set
   `LOCAL_EMBED_BACKEND=hashing` (crude lexical, no download). **Real quality
-  (bge + Ollama) runs on a personal laptop — fully local, no keys.**
+  (bge) runs on a personal laptop; retrieval + eval need no keys, generation needs
+  `GEMINI_API_KEY`.**
 - The container **wipes `.venv`** on reset. Rebuild: `uv venv --clear && uv pip install -r requirements.txt`
 - Switching embedding model changes vector dims → `rm -rf data/processed/chroma` before re-running.
 
