@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.mts\""
   },
   "dependencies": {
     "next": "^15.5.22",

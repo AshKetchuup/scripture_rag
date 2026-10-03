@@ -1,8 +1,10 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
+import type { Source } from "@/lib/api";
 import { closeOpenEmphasis } from "@/lib/markdown";
+import remarkCitations from "@/lib/remarkCitations";
 
 /**
  * The model answers in Markdown. Only the elements it needs are rendered; anything else
@@ -17,6 +19,7 @@ const ALLOWED_ELEMENTS = [
   "ol",
   "li",
   "blockquote",
+  "cite", // a citation that resolved to one of the sources, see remarkCitations
   "h1",
   "h2",
   "h3",
@@ -51,16 +54,48 @@ interface Props {
   text: string;
   /** True while tokens are still arriving: an unfinished `**` is closed so it never shows as asterisks. */
   streaming?: boolean;
+  /** With both of these, `(2.47, Shankara)` in the text becomes a button that opens that source. */
+  sources?: Source[];
+  onCite?: (index: number) => void;
 }
 
-function Answer({ text, streaming = false }: Props) {
+function Answer({ text, streaming = false, sources, onCite }: Props) {
+  const linked = sources !== undefined && onCite !== undefined;
+
+  const remarkPlugins = useMemo(
+    () => (linked ? [[remarkCitations, { sources }] as [typeof remarkCitations, { sources: Source[] }]] : []),
+    [linked, sources],
+  );
+
+  const withCitations = useMemo<Components>(
+    () => ({
+      ...components,
+      cite: ({ children, ...props }) => {
+        const index = Number((props as Record<string, unknown>)["data-source"]);
+        if (!onCite || !Number.isInteger(index)) return <>{children}</>;
+        return (
+          <button
+            type="button"
+            onClick={() => onCite(index)}
+            aria-label={typeof children === "string" ? `Show source ${children}` : undefined}
+            className="-my-1 whitespace-nowrap border-b border-gold-soft px-0.5 py-1 text-[0.82em] font-medium text-gold-ink transition-colors hover:border-gold hover:text-ink"
+          >
+            {children}
+          </button>
+        );
+      },
+    }),
+    [onCite],
+  );
+
   return (
     <div className="text-[17px] leading-[1.95] text-ink-soft sm:text-lg">
       <ReactMarkdown
         allowedElements={ALLOWED_ELEMENTS}
         unwrapDisallowed
         skipHtml
-        components={components}
+        remarkPlugins={remarkPlugins}
+        components={withCitations}
       >
         {streaming ? closeOpenEmphasis(text) : text}
       </ReactMarkdown>

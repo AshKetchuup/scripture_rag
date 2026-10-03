@@ -1,6 +1,6 @@
 # UI plan: Jnana web app
 
-**Status: steps 1 and 2 of section 6 are built.** Everything else is still plan. Scope is the
+**Status: steps 1 and 2 of section 6 are built, plus items 13 and 14 of step 3 (citations).** Everything else is still plan. Scope is the
 Next.js app in `web/`; the Streamlit `app/ui.py` is a throwaway and is left alone.
 
 Step 1 (the two bugs and the copy):
@@ -31,12 +31,37 @@ Step 2 (shell and composer, section 2 items 1 to 9):
 - Measured in a browser at 390x844 after the change: header 57px, composer 87px, 144px always on
   screen (17%), against about 203px (24%) before.
 
+Step 3, citations (section 2 items 13 and 14):
+
+- `(2.47, Shankara)` in an answer becomes a button that opens the matching source card
+  (`web/src/lib/citations.ts`, `web/src/lib/remarkCitations.ts`, `Answer.tsx`). It also accepts
+  a range `(2.47-48, Shankara)`, several commentators `(2.47, Shankara and Sivananda)`, several
+  citations `(2.47, Shankara; 18.66, Ramanuja)`, `[BG2.47 | Shankara]`, name first, verse only,
+  and common honorifics. A citation is linked only if EVERY part resolves to a source retrieved
+  for that answer; otherwise it stays as the plain text the model wrote, so a link never leads
+  nowhere. Buttons appear while the answer is still streaming.
+- Sources are cards (`Sources.tsx`): verse, commentator, a 3-line preview of the commentary,
+  a 44px header with `aria-expanded` and `aria-controls`. Expanded, a card shows the Sanskrit
+  verse (italic) and the full commentary in a bounded scroll area. `web/src/lib/passage.ts` splits
+  a chunk into the two; all 3,576 chunks in the index have the layout it expects.
+- `Reply.tsx` owns one answer and its sources, so a citation can open its card. Activating a
+  citation opens that card, closes the others, moves focus to it and scrolls it into view. The
+  scroll is instant, with `scroll-padding` on `<html>` keeping it clear of the header and
+  composer. A smooth scroll was tried and dropped: its target went stale after the card expanded.
+- With "Show sources" off, citations stay plain text.
+- Tests: `npm test` in `web/` (9 tests, `node:test`, no new dependencies) covers the citation
+  parser, the passage splitter and the half-streamed-emphasis closer.
+- Limits: a citation shape not listed above (for example "2.47 and 2.48, Shankara") is left as
+  plain text. Only the formats the prompt asks for and a few likely drifts were tested; real
+  Gemini output was not observed (no key in the build environment). No prompt change is needed:
+  the existing `(chapter.verse, Commentator)` format is the primary one.
+
 Known follow-up, not built: after Stop the browser disconnects, but from reading `app/chat.py`
 the producer thread keeps generating until the provider finishes (`finally: await task`), so a
 stopped answer still spends its quota. It needs a cancel flag checked between chunks. Not
 measured.
 
-Still open from section 2: items 10 to 17 (step 3 onwards).
+Still open from section 2: items 10, 11, 12 and 15 to 17, and the desktop sources rail.
 
 ---
 

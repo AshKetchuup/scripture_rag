@@ -23,6 +23,13 @@ body {
   color: var(--ink);
 }
 
+/* The sticky header (3.5rem) and, on the Ask page, the composer (up to ~8rem) cover the top and
+   bottom of the window. scrollIntoView and #anchor links treat this as the visible region. */
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 9rem;
+}
+
 body {
   font-size: 17px;
   /* Faint paper grain: two off-centre washes, nothing that reads as a gradient. */

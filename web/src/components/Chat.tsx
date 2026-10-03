@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { streamChat, type ChatMessage, type Source } from "@/lib/api";
-import Answer from "./Answer";
-import Sources from "./Sources";
+import Reply from "./Reply";
 import Composer from "./Composer";
 import { HEADER_ACTIONS_ID } from "./Header";
 
@@ -304,27 +303,14 @@ export default function Chat({ seed }: { seed?: string }) {
                   </p>
                 </>
               ) : (
-                <>
-                  <p className="sr-only">Answer</p>
-                  {turn.content && (
-                    <Answer text={turn.content} streaming={streaming && index === turns.length - 1} />
-                  )}
-                  {!turn.content && !turn.error && !turn.stopped && (
-                    <p className="animate-pulse-soft font-display text-xl text-ink-faint">
-                      {turn.sources ? "Writing the answer…" : "Searching the commentaries…"}
-                    </p>
-                  )}
-                  {turn.error && (
-                    <div className="mt-2 border-l-2 border-gold pl-4">
-                      <p className="text-base leading-relaxed text-ink-soft">
-                        Could not generate an answer.{showSources && turn.sources && turn.sources.length > 0 ? " The passages found are listed below." : ""}
-                      </p>
-                      <p className="mt-1 text-sm leading-relaxed text-ink-faint">{turn.error}</p>
-                    </div>
-                  )}
-                  {turn.stopped && <p className="mt-3 text-sm text-ink-faint">Stopped.</p>}
-                  {showSources && turn.sources && <Sources sources={turn.sources} />}
-                </>
+                <Reply
+                  content={turn.content}
+                  sources={turn.sources}
+                  error={turn.error}
+                  stopped={turn.stopped}
+                  streaming={streaming && index === turns.length - 1}
+                  showSources={showSources}
+                />
               )}
             </article>
           ))}
