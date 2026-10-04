@@ -16,6 +16,7 @@ export default {
         "ink-soft": "var(--ink-soft)",
         "ink-faint": "var(--ink-faint)",
         gold: "var(--gold)",
+        "gold-ink": "var(--gold-ink)",
         "gold-soft": "var(--gold-soft)",
         rule: "var(--rule)",
       },

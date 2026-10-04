@@ -29,15 +29,18 @@ export default function BackendStatus() {
   }, []);
 
   if (failed) {
-    return (
+    // The start command is for whoever runs the project, not for visitors.
+    return process.env.NODE_ENV === "development" ? (
       <p className="text-base text-ink-faint">
-        Backend unreachable — start it with{" "}
+        Backend unreachable. Start it with{" "}
         <code className="normal-case tracking-normal">uvicorn app.api:app --port 8000</code>
       </p>
+    ) : (
+      <p className="text-base text-ink-faint">Server unavailable.</p>
     );
   }
 
-  if (!health) return <p className="text-base text-ink-faint/60">Waking the index…</p>;
+  if (!health) return <p className="text-base text-ink-faint">Loading…</p>;
 
   return (
     <p className="flex items-center gap-2 text-base text-ink-faint">

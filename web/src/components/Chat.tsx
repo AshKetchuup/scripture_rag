@@ -1,13 +1,48 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { streamChat, type ChatMessage, type Source } from "@/lib/api";
-import Sources from "./Sources";
+import Reply from "./Reply";
 import Composer from "./Composer";
+import { HEADER_ACTIONS_ID } from "./Header";
 
 interface Turn extends ChatMessage {
   sources?: Source[];
   error?: string;
+  /** The reader pressed Stop. Whatever had arrived is kept. */
+  stopped?: boolean;
+}
+
+/**
+ * Follow a streaming answer only while the reader is within this many pixels of where the page
+ * pins its newest text. Small on purpose: every token re-pins the page, so a larger value makes
+ * the first mouse-wheel notch (about 100px) snap back and the reader cannot scroll away.
+ */
+const FOLLOW_THRESHOLD = 48;
+
+// Reply renders this marker after the text being written. The sources sit BELOW it, so following
+// the end of the document would keep the new text off screen and show the source cards instead.
+const streamEnd = () => document.querySelector("[data-stream-end]");
+
+/**
+ * Is the reader where the page pins the newest text? scrollToLatest() puts it `scroll-padding-
+ * bottom` above the bottom of the window, so measure from there. Scrolling up, or down past it
+ * (into the sources, or by opening a citation), is leaving the stream, not following it.
+ */
+function followingLatest(): boolean {
+  const marker = streamEnd();
+  if (!marker) {
+    return document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) < FOLLOW_THRESHOLD;
+  }
+  const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+  const top = marker.getBoundingClientRect().top;
+  return top >= 0 && top - (window.innerHeight - padding) < FOLLOW_THRESHOLD;
+}
+
+/** Bring the newest text into view. scroll-padding on <html> keeps it above the composer. */
+function scrollToLatest(): void {
+  streamEnd()?.scrollIntoView({ block: "end" });
 }
 
 const OPENERS = [
@@ -16,12 +51,16 @@ const OPENERS = [
   "Why does Arjuna set down his bow?",
 ];
 
-const PERSPECTIVE_COUNTS = [1, 2, 3, 4, 5];
+const COMMENTATOR_COUNTS = [1, 2, 3, 4, 5];
 
-function perspectiveCopy(count: number): string {
-  if (count === 1) return "One focused commentator for a direct reading.";
-  if (count === 5) return "All five traditions, when the retrieved material allows it.";
-  return `${count} distinct commentators for a broader reading.`;
+function commentators(count: number): string {
+  return `${count} commentator${count === 1 ? "" : "s"}`;
+}
+
+function commentatorCopy(count: number): string {
+  if (count === 1) return "Passages come from one commentator.";
+  if (count === 5) return "Passages come from all five commentators when the results include them.";
+  return `Passages come from up to ${count} different commentators.`;
 }
 
 export default function Chat({ seed }: { seed?: string }) {
@@ -31,8 +70,53 @@ export default function Chat({ seed }: { seed?: string }) {
   const [showSources, setShowSources] = useState(true);
   const [commentatorCount, setCommentatorCount] = useState(3);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-  const bottom = useRef<HTMLDivElement>(null);
+  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null);
+  const [awayFromEnd, setAwayFromEnd] = useState(false);
   const seeded = useRef(false);
+  const follow = useRef(true); // keep the newest text in view as it arrives
+  const abort = useRef<AbortController | null>(null);
+  // Tokens arrive far faster than the screen refreshes. They collect here and are applied
+  // once per animation frame, so the answer re-renders at most 60 times a second.
+  const pendingTokens = useRef("");
+  const tokenFrame = useRef<number | null>(null);
+
+  const patchAnswer = useCallback(
+    (patch: (turn: Turn) => Turn) =>
+      setTurns((current) =>
+        current.map((turn, index) => (index === current.length - 1 ? patch(turn) : turn)),
+      ),
+    [],
+  );
+
+  const flushTokens = useCallback(() => {
+    if (tokenFrame.current !== null) {
+      cancelAnimationFrame(tokenFrame.current);
+      tokenFrame.current = null;
+    }
+    const text = pendingTokens.current;
+    if (!text) return;
+    pendingTokens.current = "";
+    patchAnswer((turn) => ({ ...turn, content: turn.content + text }));
+  }, [patchAnswer]);
+
+  const queueToken = useCallback(
+    (text: string) => {
+      pendingTokens.current += text;
+      tokenFrame.current ??= requestAnimationFrame(() => {
+        tokenFrame.current = null;
+        flushTokens();
+      });
+    },
+    [flushTokens],
+  );
+
+  useEffect(
+    () => () => {
+      if (tokenFrame.current !== null) cancelAnimationFrame(tokenFrame.current);
+      abort.current?.abort();
+    },
+    [],
+  );
 
   const send = useCallback(
     async (question: string) => {
@@ -40,13 +124,12 @@ export default function Chat({ seed }: { seed?: string }) {
       if (!trimmed || streaming) return;
 
       const history: Turn[] = [...turns, { role: "user", content: trimmed }];
+      const controller = new AbortController();
+      abort.current = controller;
+      follow.current = true; // asking always brings you to the new answer
+      setAwayFromEnd(false);
       setTurns([...history, { role: "assistant", content: "" }]);
       setStreaming(true);
-
-      const patchAnswer = (patch: (turn: Turn) => Turn) =>
-        setTurns((current) =>
-          current.map((turn, index) => (index === current.length - 1 ? patch(turn) : turn)),
-        );
 
       try {
         await streamChat(
@@ -54,19 +137,31 @@ export default function Chat({ seed }: { seed?: string }) {
           { commentatorCount },
           {
             onSources: (sources) => patchAnswer((turn) => ({ ...turn, sources })),
-            onToken: (text) => patchAnswer((turn) => ({ ...turn, content: turn.content + text })),
+            onToken: queueToken,
             onError: (message) => patchAnswer((turn) => ({ ...turn, error: message })),
           },
+          controller.signal,
         );
       } catch (exception) {
-        const message = exception instanceof Error ? exception.message : String(exception);
-        patchAnswer((turn) => ({ ...turn, error: `Could not reach the backend — ${message}` }));
+        if (controller.signal.aborted) {
+          patchAnswer((turn) => ({ ...turn, stopped: true }));
+        } else {
+          console.error("Chat request failed", exception);
+          patchAnswer((turn) => ({
+            ...turn,
+            error: "Can't reach the server. Check your connection and try again.",
+          }));
+        }
       } finally {
+        flushTokens();
+        abort.current = null;
         setStreaming(false);
       }
     },
-    [commentatorCount, streaming, turns],
+    [commentatorCount, flushTokens, patchAnswer, queueToken, streaming, turns],
   );
+
+  const stop = useCallback(() => abort.current?.abort(), []);
 
   useEffect(() => {
     const sourcePreference = window.localStorage.getItem("jnana-show-sources");
@@ -86,9 +181,30 @@ export default function Chat({ seed }: { seed?: string }) {
     }
   }, [preferencesLoaded, seed, send]);
 
+  useEffect(() => setActionsHost(document.getElementById(HEADER_ACTIONS_ID)), []);
+
+  // Track whether the reader is at the end. Scrolling up to re-read pauses the follow.
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const onScroll = () => {
+      const near = followingLatest();
+      follow.current = near;
+      setAwayFromEnd(!near);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Only while a reply is being written (that is when the marker exists): once it is finished
+  // the page stays where it is instead of jumping down to the sources.
+  useEffect(() => {
+    if (follow.current) scrollToLatest();
   }, [turns]);
+
+  const jumpToLatest = () => {
+    follow.current = true;
+    setAwayFromEnd(false);
+    scrollToLatest();
+  };
 
   const updateSourcesVisibility = (next: boolean) => {
     setShowSources(next);
@@ -107,46 +223,41 @@ export default function Chat({ seed }: { seed?: string }) {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-5rem)] flex-col">
-      <div className="flex-1 px-4 pb-44 pt-8 sm:px-8 sm:pt-12">
+    <div className="flex flex-1 flex-col">
+      {actionsHost &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              onClick={newConversation}
+              disabled={streaming || turns.length === 0}
+              className="min-h-11 px-3 text-base text-ink-faint transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              New chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((open) => !open)}
+              aria-expanded={settingsOpen}
+              aria-controls="settings-panel"
+              className={`min-h-11 border-b px-3 text-base text-ink transition-colors hover:text-gold-ink ${
+                settingsOpen ? "border-gold" : "border-transparent"
+              }`}
+            >
+              Settings
+            </button>
+          </>,
+          actionsHost,
+        )}
+
+      <div className="flex-1 px-4 pb-44 pt-6 sm:px-8 sm:pt-10">
         <div className="mx-auto max-w-reading">
-          <div className="mb-8 flex items-start justify-between gap-4 border-b border-rule/70 pb-5 sm:mb-10">
-            <div>
-              <p className="font-display text-3xl leading-none text-ink sm:text-4xl">Jñāna</p>
-              <p className="mt-2 text-sm text-ink-faint sm:text-base">A grounded guide through the Gītā</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={newConversation}
-                disabled={streaming || turns.length === 0}
-                className="min-h-11 border-b border-transparent px-2 text-sm uppercase tracking-widest-xs text-ink-faint transition-colors hover:border-rule hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                New
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen((open) => !open)}
-                aria-expanded={settingsOpen}
-                className="min-h-11 border-b border-gold px-2 font-display text-xl text-ink transition-colors hover:text-gold"
-              >
-                Tune
-              </button>
-            </div>
-          </div>
-
           {settingsOpen && (
-            <section className="animate-fade-rise mb-8 border border-rule bg-surface p-5 sm:mb-10 sm:p-7" aria-label="Jnana settings">
-              <div>
-                <p className="text-sm uppercase tracking-widest-xs text-ink-faint">Reading mode</p>
-                <h2 className="mt-3 font-display text-3xl font-light text-ink">Choose your perspectives</h2>
-                <p className="mt-3 text-base leading-relaxed text-ink-soft">
-                  Jñāna selects one relevant passage from each commentator, where the query and corpus allow it.
-                </p>
-              </div>
+            <section id="settings-panel" className="animate-fade-rise mb-8 border border-rule bg-surface p-5 sm:mb-10 sm:p-7" aria-label="Settings">
+              <h2 className="font-display text-3xl font-light text-ink">Commentators</h2>
 
-              <div className="mt-6 grid grid-cols-5 gap-2" role="group" aria-label="Number of commentators">
-                {PERSPECTIVE_COUNTS.map((count) => (
+              <div className="mt-5 grid grid-cols-5 gap-2" role="group" aria-label="Number of commentators">
+                {COMMENTATOR_COUNTS.map((count) => (
                   <button
                     key={count}
                     type="button"
@@ -154,15 +265,15 @@ export default function Chat({ seed }: { seed?: string }) {
                     aria-pressed={commentatorCount === count}
                     className={`min-h-12 border font-display text-2xl transition-colors ${
                       commentatorCount === count
-                        ? "border-gold bg-gold text-parchment"
-                        : "border-rule bg-parchment text-ink hover:border-gold hover:text-gold"
+                        ? "border-gold-ink bg-gold-ink text-parchment"
+                        : "border-rule bg-parchment text-ink hover:border-gold hover:text-gold-ink"
                     }`}
                   >
                     {count}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-base leading-relaxed text-ink-soft">{perspectiveCopy(commentatorCount)}</p>
+              <p className="mt-3 text-base leading-relaxed text-ink-soft">{commentatorCopy(commentatorCount)}</p>
 
               <button
                 type="button"
@@ -171,26 +282,25 @@ export default function Chat({ seed }: { seed?: string }) {
                 className="mt-7 flex min-h-14 w-full items-center justify-between gap-5 border-t border-rule pt-5 text-left"
               >
                 <span>
-                  <span className="block font-display text-2xl text-ink">Retrieved passages</span>
+                  <span className="block font-display text-2xl text-ink">Show sources</span>
                   <span className="mt-1 block text-sm leading-relaxed text-ink-faint sm:text-base">
-                    Show the verses and commentaries beneath each answer.
+                    List the verses behind each answer.
                   </span>
                 </span>
-                <span className={`shrink-0 border px-3 py-1 text-sm uppercase tracking-widest-xs ${showSources ? "border-gold text-gold" : "border-rule text-ink-faint"}`}>
-                  {showSources ? "Shown" : "Hidden"}
+                <span className={`shrink-0 border px-3 py-1 text-sm uppercase tracking-widest-xs ${showSources ? "border-gold-ink text-gold-ink" : "border-rule text-ink-faint"}`}>
+                  {showSources ? "On" : "Off"}
                 </span>
               </button>
-              <p className="mt-5 text-sm leading-relaxed text-ink-faint">These choices are saved on this device and apply to your next question.</p>
             </section>
           )}
 
           {turns.length === 0 && (
             <div className="animate-fade-rise text-center">
               <p className="diamond font-display text-4xl font-light leading-tight text-ink sm:text-5xl">
-                Ask, and the verse will answer.
+                Ask about the Gita
               </p>
               <p className="mx-auto mt-5 max-w-reading text-base leading-relaxed text-ink-faint sm:text-lg">
-                Start with a question. Jñāna will bring together {commentatorCount} perspective{commentatorCount === 1 ? "" : "s"} and cite the passages it uses.
+                Answers draw on {commentators(commentatorCount)} and cite each verse.
               </p>
               <ul className="mt-8 space-y-2 text-left sm:mt-10 sm:space-y-3">
                 {OPENERS.map((opener) => (
@@ -198,7 +308,7 @@ export default function Chat({ seed }: { seed?: string }) {
                     <button
                       type="button"
                       onClick={() => void send(opener)}
-                      className="min-h-14 w-full border-b border-rule/70 py-3 text-left font-display text-xl leading-snug text-ink-soft transition-colors hover:text-gold sm:text-2xl"
+                      className="min-h-14 w-full border-b border-rule/70 py-3 text-left font-display text-xl leading-snug text-ink-soft transition-colors hover:text-gold-ink sm:text-2xl"
                     >
                       {opener}
                     </button>
@@ -212,42 +322,33 @@ export default function Chat({ seed }: { seed?: string }) {
             <article key={index} className="animate-fade-rise mb-10 sm:mb-12">
               {turn.role === "user" ? (
                 <>
-                  <p className="mb-2 text-sm uppercase tracking-widest-xs text-ink-faint">Asked</p>
+                  <p className="sr-only">You asked</p>
                   <p className="border-l-2 border-gold-soft pl-4 font-display text-2xl leading-relaxed text-ink sm:pl-5 sm:text-3xl">
                     {turn.content}
                   </p>
                 </>
               ) : (
-                <>
-                  <p className="mb-3 text-sm uppercase tracking-widest-xs text-ink-faint">Jñāna</p>
-                  {turn.content && (
-                    <div className="whitespace-pre-wrap text-[17px] leading-[1.95] text-ink-soft sm:text-lg">
-                      {turn.content}
-                    </div>
-                  )}
-                  {!turn.content && !turn.error && (
-                    <p className="animate-pulse-soft font-display text-xl text-ink-faint">
-                      {turn.sources ? "Composing a grounded answer…" : `Gathering ${commentatorCount} perspective${commentatorCount === 1 ? "" : "s"}…`}
-                    </p>
-                  )}
-                  {turn.error && (
-                    <div className="mt-2 border-l-2 border-gold pl-4">
-                      <p className="text-base leading-relaxed text-ink-soft">
-                        No answer could be composed — the retrieved passages are still available in this conversation.
-                      </p>
-                      <p className="mt-1 text-sm leading-relaxed text-ink-faint">{turn.error}</p>
-                    </div>
-                  )}
-                  {showSources && turn.sources && <Sources sources={turn.sources} />}
-                </>
+                <Reply
+                  content={turn.content}
+                  sources={turn.sources}
+                  error={turn.error}
+                  stopped={turn.stopped}
+                  streaming={streaming && index === turns.length - 1}
+                  showSources={showSources}
+                />
               )}
             </article>
           ))}
-          <div ref={bottom} />
         </div>
       </div>
 
-      <Composer onSend={send} disabled={streaming} />
+      <Composer
+        onSend={send}
+        onStop={stop}
+        streaming={streaming}
+        showJump={streaming && awayFromEnd}
+        onJump={jumpToLatest}
+      />
     </div>
   );
 }

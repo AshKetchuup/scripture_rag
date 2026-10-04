@@ -8,8 +8,11 @@
   --surface: #fbf8f2;
   --ink: #1f1b16;
   --ink-soft: #4a423a;
-  --ink-faint: #8a7f70;
+  /* Secondary text. #6b6152 is 5.4:1 on --parchment; the old #8a7f70 was 3.5:1 (AA needs 4.5:1). */
+  --ink-faint: #6b6152;
   --gold: #a9822f;
+  /* Gold used AS TEXT (4.8:1 on --parchment). --gold itself is 3.2:1: fine for fills and rules, not for words. */
+  --gold-ink: #86651d;
   --gold-soft: #d9c48d;
   --rule: #e0d5c1;
 }
@@ -18,6 +21,13 @@ html,
 body {
   background-color: var(--parchment);
   color: var(--ink);
+}
+
+/* The sticky header (3.5rem) and, on the Ask page, the composer (up to ~8.5rem) cover the top and
+   bottom of the window. scrollIntoView and #anchor links treat this as the visible region. */
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 10rem;
 }
 
 body {

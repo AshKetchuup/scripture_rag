@@ -1,19 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import type { Source } from "@/lib/api";
+import { COMMENTATOR_NAMES } from "@/lib/citations";
+import { splitPassage } from "@/lib/passage";
 
-const COMMENTATOR_NAMES: Record<string, string> = {
-  raman: "Ramanuja",
-  sankar: "Shankara",
-  prabhu: "Prabhupada",
-  abhinav: "Abhinavagupta",
-  siva: "Sivananda",
-};
+/** Set when a citation in the answer is activated: open that card, focus it, scroll to it. */
+export interface Reveal {
+  index: number;
+  nonce: number;
+}
+
+interface Props {
+  sources: Source[];
+  open: number | null;
+  onToggle: (index: number) => void;
+  reveal: Reveal | null;
+}
 
 function label(source: Source): string {
   if (source.chapter && source.verse) return `${source.chapter}.${source.verse}`;
-  return source.id ?? "—";
+  return source.id ?? "Passage";
 }
 
 function commentatorName(source: Source): string {
@@ -21,47 +28,72 @@ function commentatorName(source: Source): string {
   return COMMENTATOR_NAMES[source.commentator] ?? source.commentator;
 }
 
-/** Chunks open with their own id/chapter/verse on separate lines; the header above already says that. */
-function body(source: Source): string {
-  const skip = new Set(
-    [source.id, source.chapter, source.verse].filter((field) => field !== null).map(String),
-  );
-  const lines = source.text.split("\n");
-  let start = 0;
-  while (start < lines.length && skip.has(lines[start].trim())) start += 1;
-  return lines.slice(start).join("\n").trim();
-}
+export default function Sources({ sources, open, onToggle, reveal }: Props) {
+  const base = useId();
+  const cards = useRef<(HTMLLIElement | null)[]>([]);
+  const passages = useMemo(() => sources.map(splitPassage), [sources]);
 
-export default function Sources({ sources }: { sources: Source[] }) {
-  const [open, setOpen] = useState<number | null>(null);
+  useEffect(() => {
+    if (!reveal) return;
+    const card = cards.current[reveal.index];
+    if (!card) return;
+    card.querySelector("button")?.focus({ preventScroll: true });
+    // `nearest` moves the page as little as possible. The scroll-padding on <html> (globals.css)
+    // keeps the card clear of the sticky header on top and the composer underneath.
+    card.scrollIntoView({ block: "nearest" });
+  }, [reveal]);
 
   if (sources.length === 0) return null;
 
   return (
     <div className="mt-8 border-t border-rule/70 pt-5">
       <p className="mb-4 text-sm uppercase tracking-widest-xs text-ink-faint">
-        {sources.length} perspective{sources.length === 1 ? "" : "s"} consulted
+        Sources ({sources.length})
       </p>
-      <ul className="space-y-1">
-        {sources.map((source, index) => (
-          <li key={`${source.id}-${source.commentator}-${index}`}>
-            <button
-              type="button"
-              onClick={() => setOpen(open === index ? null : index)}
-              className="flex w-full items-baseline gap-3 py-1 text-left transition-colors hover:text-ink"
-              aria-expanded={open === index}
+      <ul className="space-y-3">
+        {sources.map((source, index) => {
+          const isOpen = open === index;
+          const { sanskrit, commentary } = passages[index];
+          const bodyId = `${base}-${index}`;
+
+          return (
+            <li
+              key={`${source.id}-${source.commentator}-${index}`}
+              ref={(element) => {
+                cards.current[index] = element;
+              }}
+              className={`scroll-my-4 border transition-colors ${
+                isOpen ? "border-gold bg-surface" : "border-rule bg-surface/50"
+              }`}
             >
-              <span className="font-display text-xl text-gold">{label(source)}</span>
-              <span className="text-sm text-ink-faint">{commentatorName(source)}</span>
-              <span className="ml-auto text-sm text-ink-faint/70">{open === index ? "Close" : "Read"}</span>
-            </button>
-            {open === index && (
-              <p className="animate-fade-rise max-h-80 overflow-y-auto whitespace-pre-line border-l border-gold-soft py-3 pl-5 text-base leading-relaxed text-ink-soft">
-                {body(source)}
-              </p>
-            )}
-          </li>
-        ))}
+              <button
+                type="button"
+                onClick={() => onToggle(index)}
+                aria-expanded={isOpen}
+                aria-controls={bodyId}
+                className="flex min-h-11 w-full items-baseline gap-3 px-4 pt-3 text-left"
+              >
+                <span className="font-display text-2xl leading-none text-gold-ink">{label(source)}</span>
+                <span className="text-sm text-ink-soft">{commentatorName(source)}</span>
+                <span className="ml-auto text-sm text-ink-faint">{isOpen ? "Show less" : "Show more"}</span>
+              </button>
+              <div id={bodyId} className="px-4 pb-4 pt-2">
+                {isOpen && sanskrit && (
+                  <p className="mb-3 whitespace-pre-line font-display text-lg italic leading-snug text-ink">
+                    {sanskrit}
+                  </p>
+                )}
+                <p
+                  className={`whitespace-pre-line text-base leading-relaxed text-ink-soft ${
+                    isOpen ? "max-h-96 overflow-y-auto" : "line-clamp-3"
+                  }`}
+                >
+                  {commentary}
+                </p>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
