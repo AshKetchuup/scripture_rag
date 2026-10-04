@@ -3,14 +3,18 @@ import { STAGES } from "@/lib/path";
 import BackendStatus from "@/components/BackendStatus";
 
 export default function Home() {
+  // `w-full`: <body> is a flex column, where an item with auto margins shrinks to its content
+  // instead of stretching, which left this page narrower than the header and off-centre.
   return (
-    <main className="mx-auto max-w-6xl px-5 sm:px-8">
+    <main className="mx-auto w-full max-w-6xl px-5 sm:px-8">
       <section className="py-20 sm:py-28">
-        <p className="text-sm uppercase tabular-nums tracking-widest-xs text-ink-faint">
-          719 verses · 18 chapters · 5 commentators
+        <p className="text-balance text-sm uppercase tabular-nums tracking-widest-xs text-ink-faint">
+          <span className="whitespace-nowrap">719 verses</span> · <span className="whitespace-nowrap">18 chapters</span> ·{" "}
+          <span className="whitespace-nowrap">5 commentators</span>
         </p>
-        <h1 className="mt-7 max-w-4xl text-balance font-display text-5xl font-light leading-[1.02] text-ink sm:text-7xl lg:text-8xl">
-          Jnana: explore Eastern wisdom
+        <h1 className="mt-7 max-w-3xl font-display text-[2.5rem] font-light leading-[0.98] text-ink sm:text-7xl lg:text-8xl">
+          Walk the wisdom.
+          <span className="block text-ink-faint">Return to yourself.</span>
         </h1>
         <p className="mt-8 max-w-reading text-pretty text-lg leading-[1.8] text-ink-soft sm:text-xl">
           Ask a question about the Bhagavad Gita. Each answer cites the verse and the commentator.

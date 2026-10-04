@@ -17,10 +17,10 @@ const body = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Jnana: explore Eastern wisdom",
+  title: "Jnana",
   description: "Ask questions about the Bhagavad Gita. Each answer cites the verse and the commentator.",
   openGraph: {
-    title: "Jnana: explore Eastern wisdom",
+    title: "Jnana",
     description: "Ask questions about the Bhagavad Gita. Each answer cites the verse and the commentator.",
     type: "website",
   },

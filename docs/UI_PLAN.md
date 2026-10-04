@@ -184,7 +184,8 @@ masthead.
 
 One job: get a question asked, or start the path.
 
-- H1 `Jnana: explore Eastern wisdom`.
+- H1 stays "Walk the wisdom. / Return to yourself." (the owner's choice; it replaced an earlier
+  proposal of "Jnana: explore Eastern wisdom").
 - One sentence stating what it holds today (see decision 2).
 - The composer sits in the hero and submits to `/ask?q=`.
 - The path section stays. Numerals, Sanskrit names and the vertical thread are real
@@ -205,8 +206,8 @@ No em dashes, no "not X but Y" lines, no poetry. Say what the thing is and does.
 
 | Where | Current | Proposed |
 |---|---|---|
-| `<title>`, OG title | Jñāna — a quiet way through the Gita | Jnana: explore Eastern wisdom |
-| Landing H1 | Walk the wisdom. Return to yourself. | Jnana: explore Eastern wisdom |
+| `<title>` (tab and hover), OG title | Jñāna — a quiet way through the Gita | Jnana |
+| Landing H1 | Walk the wisdom. Return to yourself. | Kept as it was |
 | Landing lead | Begin with the human question at the heart of the Gītā. Move through six clear stages... | Ask a question about the Bhagavad Gita. Each answer cites the verse and the commentator. |
 | Landing eyebrow | Seven hundred verses · Eighteen chapters | 719 verses · 18 chapters · 5 commentators |
 | Landing CTAs | Begin the path / Ask Jñāna / Enter the conversation / Reflect with Jñāna | One composer, one link: "Read it in six stages" |
@@ -279,9 +280,10 @@ harness are untouched.
 1. **Spelling.** You wrote "Jnana". The app currently uses "Jñāna" in the wordmark, title and
    headings. Proposal: "Jnana" everywhere for the brand; keep IAST (Viṣāda, Mokṣa, guṇa) for
    Sanskrit terms inside content.
-2. **Tagline vs corpus.** "Eastern wisdom" is wider than what is indexed (the Gita only).
-   Proposal: keep the tagline and state the current scope in the sentence under it, so the page
-   does not promise books it does not have.
+2. **Tagline vs corpus. Settled.** The owner kept "Walk the wisdom. Return to yourself." as the
+   landing headline and chose "Jnana" alone for the tab title, so "explore Eastern wisdom" is not
+   used anywhere in the app. The sentence under the headline still states the current scope
+   (the Gita and five English commentaries).
 3. **Prompt edits.** Layer 1 of 1.2 and the bold guidance in 1.1: you write them, or ask me to
    apply them.
 4. **Commentator picker.** Worth doing before the graph, or after?
