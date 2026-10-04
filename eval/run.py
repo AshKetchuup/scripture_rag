@@ -246,7 +246,10 @@ def main() -> None:
                 "unique_verses": len(ranked),
                 "first_hit_rank": blank_if_none(rank),
                 "found_by": " ".join(f"{leg}:{count}" for leg, count in sorted(legs.items())),
-                "filters": " ".join(f"{field}={value}" for field, value in sorted(filters.items())),
+                "filters": " ".join(
+                    f"{field}={'|'.join(value) if isinstance(value, list) else value}"
+                    for field, value in sorted(filters.items())
+                ),
                 "filter_outcome": blank_if_none(outcome),
             }
         )

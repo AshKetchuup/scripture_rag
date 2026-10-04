@@ -166,6 +166,25 @@ def last_commentator(text: str) -> str | None:
     return max(candidates)[2] if candidates else None
 
 
+def all_commentators(text: str) -> list[str]:
+    """Canonical keys of EVERY commentator named in the text, in order of first mention.
+
+    De-duplicated: "Shankara ... Sankaracharya" is one commentator, not two. Same
+    alias patterns (word-bounded) as last_commentator(), which stays the answer to
+    "who is the PRIMARY (most recent) one" for single-commentator follow-ups.
+    """
+    matches = sorted(
+        (match.start(), -alias_length, canonical)
+        for pattern, alias_length, canonical in _ALIAS_PATTERNS
+        for match in pattern.finditer(text)
+    )
+    ordered: list[str] = []
+    for _, _, canonical in matches:
+        if canonical not in ordered:
+            ordered.append(canonical)
+    return ordered
+
+
 def parse_query_filters(query: str) -> dict:
     """Pull hard metadata constraints out of a natural-language query.
 
@@ -184,9 +203,13 @@ def parse_query_filters(query: str) -> dict:
         if chapter_only:
             filters["chapter"] = int(chapter_only.group(1))
 
-    commentator = last_commentator(query_lower)
-    if commentator:
-        filters["commentator"] = commentator
+    # One commentator keeps the plain-string shape (existing behaviour, byte-for-byte);
+    # two or more become a list so a comparison keeps BOTH sides in the candidate pool.
+    commentators = all_commentators(query_lower)
+    if len(commentators) == 1:
+        filters["commentator"] = commentators[0]
+    elif commentators:
+        filters["commentator"] = commentators
 
     return filters
 
@@ -309,14 +332,19 @@ def to_chroma_where(filters: dict) -> dict | None:
     """Chroma rejects a multi-key `where` dict — >1 condition must be wrapped in $and."""
     if not filters:
         return None
-    if len(filters) == 1:
-        return {field: {"$eq": value} for field, value in filters.items()}
-    return {"$and": [{field: {"$eq": value}} for field, value in filters.items()]}
+    conditions = [
+        {field: {"$in": list(value)} if isinstance(value, (list, tuple)) else {"$eq": value}}
+        for field, value in filters.items()
+    ]
+    return conditions[0] if len(conditions) == 1 else {"$and": conditions}
 
 
 def matches_filters(metadata: dict, filters: dict) -> bool:
     """Same predicate as to_chroma_where(), for filtering BM25 hits in Python."""
-    return all(metadata.get(field) == value for field, value in filters.items())
+    return all(
+        metadata.get(field) in value if isinstance(value, (list, tuple)) else metadata.get(field) == value
+        for field, value in filters.items()
+    )
 
 
 RRF_K = 60  # rank-fusion damping: flattens the gap between rank 1 and rank 2
