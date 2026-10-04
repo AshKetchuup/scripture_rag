@@ -21,8 +21,15 @@ Step 2 (shell and composer, section 2 items 1 to 9):
 - Composer has an accessible name, a filled Ask button that becomes Stop while streaming, a
   "Jump to latest" button, and hides the "Shift + Enter" hint on touch devices
   (`pointer: coarse`).
-- Auto-scroll follows a streaming answer only while the reader is within 80px of the end, and
-  scrolls the document to its end instead of aligning a sentinel behind the composer.
+- Auto-scroll follows the NEWEST LINE of the streaming answer, not the end of the document: the
+  sources sit below the text, so following the document end showed the source cards and kept the
+  text being written off screen. `Reply` renders a `data-stream-end` marker after the text while it
+  is streaming; `Chat` scrolls it into view, and `scroll-padding` on `<html>` keeps it above the
+  composer. The reader is "following" only while the marker is within 48px of where the page pins
+  it. The threshold is small on purpose: every token re-pins the page, so a larger one makes the
+  first mouse-wheel notch (about 100px) snap back and the reader cannot scroll away. Scrolling up,
+  or down past the newest line (into the sources, or by opening a citation), leaves the stream and
+  shows "Jump to latest". When the answer finishes the page stays at its last line.
 - Stop aborts the request (`AbortController`), keeps the partial answer, and shows "Stopped."
 - `dvh` via a flex column on `<body>` instead of `100vh`; `viewport-fit=cover`; safe-area insets
   on the header and the sides.
@@ -48,6 +55,8 @@ Step 3, citations (section 2 items 13 and 14):
   citation opens that card, closes the others, moves focus to it and scrolls it into view. The
   scroll is instant, with `scroll-padding` on `<html>` keeping it clear of the header and
   composer. A smooth scroll was tried and dropped: its target went stale after the card expanded.
+- Opening a citation while the answer is still streaming works: it leaves the stream (see
+  auto-scroll above), so new tokens do not pull the page back.
 - With "Show sources" off, citations stay plain text.
 - Tests: `npm test` in `web/` (9 tests, `node:test`, no new dependencies) covers the citation
   parser, the passage splitter and the half-streamed-emphasis closer.
@@ -60,6 +69,12 @@ Known follow-up, not built: after Stop the browser disconnects, but from reading
 the producer thread keeps generating until the provider finishes (`finally: await task`), so a
 stopped answer still spends its quota. It needs a cancel flag checked between chunks. Not
 measured.
+
+Testing note: the browser checks (about 50 of them: scroll-follow, Stop, citations, the phone
+layout) were run against a scripted model with a Playwright driver kept outside the repo. They are
+not committed. Two real bugs in the scroll logic (following the document end, and a follow
+threshold too large to scroll away from) were found only by a recorded demo and by tapping a
+citation mid-stream; the first versions of those tests had passed.
 
 Still open from section 2: items 10, 11, 12 and 15 to 17, and the desktop sources rail.
 

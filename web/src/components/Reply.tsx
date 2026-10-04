@@ -54,6 +54,8 @@ function Reply({ content, sources, error, stopped, streaming, showSources }: Pro
         </div>
       )}
       {stopped && <p className="mt-3 text-sm text-ink-faint">Stopped.</p>}
+      {/* The end of the text being written: the page follows this, not the sources below it. */}
+      {streaming && <div data-stream-end aria-hidden />}
       {visibleSources && <Sources sources={visibleSources} open={open} onToggle={toggle} reveal={reveal} />}
     </>
   );

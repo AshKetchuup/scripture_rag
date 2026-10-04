@@ -14,13 +14,36 @@ interface Turn extends ChatMessage {
   stopped?: boolean;
 }
 
-/** Follow a streaming answer only while the reader is within this many pixels of the end. */
-const FOLLOW_THRESHOLD = 80;
+/**
+ * Follow a streaming answer only while the reader is within this many pixels of where the page
+ * pins its newest text. Small on purpose: every token re-pins the page, so a larger value makes
+ * the first mouse-wheel notch (about 100px) snap back and the reader cannot scroll away.
+ */
+const FOLLOW_THRESHOLD = 48;
 
-const distanceFromEnd = () =>
-  document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+// Reply renders this marker after the text being written. The sources sit BELOW it, so following
+// the end of the document would keep the new text off screen and show the source cards instead.
+const streamEnd = () => document.querySelector("[data-stream-end]");
 
-const scrollToEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight });
+/**
+ * Is the reader where the page pins the newest text? scrollToLatest() puts it `scroll-padding-
+ * bottom` above the bottom of the window, so measure from there. Scrolling up, or down past it
+ * (into the sources, or by opening a citation), is leaving the stream, not following it.
+ */
+function followingLatest(): boolean {
+  const marker = streamEnd();
+  if (!marker) {
+    return document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) < FOLLOW_THRESHOLD;
+  }
+  const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+  const top = marker.getBoundingClientRect().top;
+  return top >= 0 && top - (window.innerHeight - padding) < FOLLOW_THRESHOLD;
+}
+
+/** Bring the newest text into view. scroll-padding on <html> keeps it above the composer. */
+function scrollToLatest(): void {
+  streamEnd()?.scrollIntoView({ block: "end" });
+}
 
 const OPENERS = [
   "What does the Gita say about doing your duty without attachment to the results?",
@@ -163,7 +186,7 @@ export default function Chat({ seed }: { seed?: string }) {
   // Track whether the reader is at the end. Scrolling up to re-read pauses the follow.
   useEffect(() => {
     const onScroll = () => {
-      const near = distanceFromEnd() < FOLLOW_THRESHOLD;
+      const near = followingLatest();
       follow.current = near;
       setAwayFromEnd(!near);
     };
@@ -171,14 +194,16 @@ export default function Chat({ seed }: { seed?: string }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Only while a reply is being written (that is when the marker exists): once it is finished
+  // the page stays where it is instead of jumping down to the sources.
   useEffect(() => {
-    if (follow.current && turns.length > 0) scrollToEnd();
+    if (follow.current) scrollToLatest();
   }, [turns]);
 
   const jumpToLatest = () => {
     follow.current = true;
     setAwayFromEnd(false);
-    scrollToEnd();
+    scrollToLatest();
   };
 
   const updateSourcesVisibility = (next: boolean) => {

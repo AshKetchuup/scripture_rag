@@ -23,11 +23,11 @@ body {
   color: var(--ink);
 }
 
-/* The sticky header (3.5rem) and, on the Ask page, the composer (up to ~8rem) cover the top and
+/* The sticky header (3.5rem) and, on the Ask page, the composer (up to ~8.5rem) cover the top and
    bottom of the window. scrollIntoView and #anchor links treat this as the visible region. */
 html {
   scroll-padding-top: 4.5rem;
-  scroll-padding-bottom: 9rem;
+  scroll-padding-bottom: 10rem;
 }
 
 body {
