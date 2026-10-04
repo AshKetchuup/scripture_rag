@@ -20,10 +20,19 @@ compare rows within one golden-set version. Rationale + its selection bias →
 Note dense+prefix ≈ hybrid+prefix on OVERALL recall — most of the original
 BM25 gain was compensating for the missing query prefix. BM25 still owns `verse-ref` and
 `sanskrit-term`, so keep it, but re-check `leg_attribution` before claiming hybrid's value.
-**Next: implement the Week-3 hybrid diagnostic stubs** in `eval/metrics.py`
+**NEXT — the ordering lives in `docs/PLAN.md`.** Summary: (0) delete the dead local-LLM
+path (`docs/CLEANUP.md`); (1) implement the Week-3 diagnostic stubs in `eval/metrics.py`
 (`first_hit_rank`, `leg_attribution`, `filter_outcome`) — plumbing + specs are ready,
-their `results.csv` columns are blank until then. Then Week 4 = graph retrieval
-(`src/graph_retrieval.py` is all stubs).
+their `results.csv` columns are blank until then; (2) **cross-encoder reranker**
+(`docs/RERANKER.md`, stubs in `src/rerank.py`); (3–6) multi-value commentator filter,
+concept lexicon, new golden categories, then graph retrieval (`docs/GRAPH_RETRIEVAL.md`,
+`src/graph_retrieval.py` is all stubs); (7) ablation table + the comment pass.
+
+**Cross-encoder reranking (Track A) lecture + plan → `docs/RERANKER.md`.** Scheduled
+before the graph: it needs no training and no re-index, and it is the precision filter
+that makes a third (graph) retrieval leg safe to add. Corpus-specific gotcha: a
+cross-encoder truncates at 512 tokens and 11.6% of chunks are longer (max 35,403 chars),
+so the string it scores must differ from the string the LLM reads.
 
 **Graph retrieval (Week 4) lecture + plan → `docs/GRAPH_RETRIEVAL.md`.** Measured
 finding: comparison questions fail because `parse_query_filters` returns a SINGLE
@@ -58,7 +67,8 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
 - **Generation:** **Gemini** (`LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-flash-lite-latest`)
   — measured 1.76s vs 27.6s for the fastest local model on this GPU-less laptop.
   Use a **non-reasoning** model: Gemini 3.x flash burns 400–600 thinking tokens on a task
-  that needs none (10–44s). Ollama still works offline; the eval harness needs no LLM.
+  that needs none (10–44s). The eval harness needs no LLM at all, so retrieval work stays
+  key-free. The local-LLM (Ollama) path was deleted (`docs/CLEANUP.md` C1).
   `load_dotenv(override=True)` — `.env` beats machine env vars, because a stale OS-level
   `GEMINI_API_KEY` silently shadowed the working one. Ship no `.env` when deploying.
 
@@ -66,12 +76,16 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
 - `src/embeddings.py` — the whole pipeline (load, embed, index, retrieve, generate)
 - `scripts/ask.py` — CLI · `app/api.py` — FastAPI (`/ask`, `/health`) · `app/ui.py` — Streamlit
 - `README.md` — run steps · `.env.example` — config template
+- `docs/PLAN.md` — **start here**: ordering for the reranker / graph / de-slop tracks
+- `docs/RERANKER.md` · `docs/GRAPH_RETRIEVAL.md` · `docs/CLEANUP.md` — the three specs
+- `docs/RESOURCES.md` — curated reading list per track
 
 ## Environment gotchas (IMPORTANT)
 - **This FundApps devcontainer FIREWALLS HuggingFace + all LLM APIs** (Gemini/OpenAI).
   Neural embeddings + generation CANNOT run here. To run offline in-container, set
   `LOCAL_EMBED_BACKEND=hashing` (crude lexical, no download). **Real quality
-  (bge + Ollama) runs on a personal laptop — fully local, no keys.**
+  (bge) runs on a personal laptop; retrieval + eval need no keys, generation needs
+  `GEMINI_API_KEY`.**
 - The container **wipes `.venv`** on reset. Rebuild: `uv venv --clear && uv pip install -r requirements.txt`
 - Switching embedding model changes vector dims → `rm -rf data/processed/chroma` before re-running.
 
@@ -80,8 +94,12 @@ Owner writes the **brains by hand**: chunking design, retrieval logic, prompt, a
 the eval metrics (recall@k, MRR). **Delegate the plumbing**: scaffolding, API/UI
 boilerplate, ingestion glue, data munging. Do NOT write the metric functions for them
 — that covers the Week-2 metrics AND the Week-3 hybrid diagnostics (`first_hit_rank`,
-`leg_attribution`, `filter_outcome`). Leave specced docstring stubs raising
-`NotImplementedError` and guide instead.
+`leg_attribution`, `filter_outcome`). Nor the ranking logic: `rerank_hits` /
+`rerank_input_text` in `src/rerank.py`, everything in `src/graph_retrieval.py`, and the
+concept lexicon (an LLM may *propose* surface forms; the owner curates them). Leave
+specced docstring stubs raising `NotImplementedError` and guide instead.
+
+Model loading, env plumbing, eval-runner wiring and doc upkeep ARE delegable.
 
 ## Week 2 (eval harness) — done, kept for reference
 - `eval/golden.jsonl`: `{id, question, expected_verse_ids, theme}` (~40 → 150)

@@ -93,8 +93,10 @@ def first_hit_rank(ranked_verse_ids: list[str], expected_verse_ids: list[str]) -
     is a defensible alternative but you must then say so in the label. Report the
     found-only mean alongside recall@k, which is what tells you how many were found.
     """
-    raise NotImplementedError
-
+    for i, verse_id in enumerate(ranked_verse_ids, 1):
+        if verse_id in expected_verse_ids:
+            return i
+    return None
 
 def leg_attribution(hits: list[dict], expected_verse_ids: list[str], k: int) -> dict[str, int]:
     """Which retrieval leg surfaced the CORRECT verses: {"dense": n, "bm25": n, "both": n}.
@@ -121,8 +123,24 @@ def leg_attribution(hits: list[dict], expected_verse_ids: list[str], k: int) -> 
     Dense-only runs have no "found_by" key — return {} so run.py leaves the cells
     blank rather than reporting a fake 100% dense.
     """
-    raise NotImplementedError
+    
+    attribution_dict = {"dense": 0, "bm25": 0, "both": 0, "graph": 0}
+    ranked_verse_ids = set(dedupe_to_verses(hits))
+    unique_seen = 0
+    for i, hit in enumerate(hits):
+        if unique_seen >= k:
+            break
+        verse_id = hit["meta"]["_id"]
+        if verse_id in expected_verse_ids and verse_id in ranked_verse_ids:
+            found_by = hit.get("found_by")
+            if found_by in attribution_dict:
+                attribution_dict[found_by] += 1
+                unique_seen+=1
+            ranked_verse_ids.remove(verse_id) 
 
+    return attribution_dict
+
+    
 
 def filter_outcome(filters: dict, expected_verse_ids: list[str]) -> str:
     """Did the parsed metadata filter help, do nothing, or destroy the query?
@@ -145,5 +163,19 @@ def filter_outcome(filters: dict, expected_verse_ids: list[str]) -> str:
     carries no commentator, so a commentator filter is never counted as excluding.
     That's a known blind spot; note it rather than pretending the number is complete.
     """
-    raise NotImplementedError
+    if not filters:
+        return "none"
+    else:
+        for verse_id in expected_verse_ids:
+            chapter, verse = map(int, verse_id[2:].split("."))
+            if "chapter" in filters and chapter != filters["chapter"]:
+                return "excluded"
+            if "verse" in filters and verse != filters["verse"]:
+                return "excluded"
+        return "consistent"
+
+
+
+
+        
 

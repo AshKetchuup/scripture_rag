@@ -31,12 +31,14 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
+
 EVAL_DIR = Path(__file__).resolve().parent
 ROOT = EVAL_DIR.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(EVAL_DIR))
 
 import embeddings as rag  # noqa: E402  (your pipeline: retrieve, get_chroma_collection, config)
+import windows  # noqa: E402  (DENSE_UNIT: chunk | window)
 from metrics import (  # noqa: E402  (your by-hand code)
     dedupe_to_verses,
     filter_outcome,
@@ -72,6 +74,8 @@ RESULTS_HEADER = [
     "pct_filters_excluded_gold",
     "mean_first_hit_rank",
     "mean_unique_verses",
+    "dense_unit",
+    "rerank",
     "label",
 ]
 BY_CATEGORY_HEADER = ["run_id", "method", "k", "category", "n", "recall_at_k", "mrr"]
@@ -172,7 +176,18 @@ def main() -> None:
         "--n-chunks", type=int, default=None, help="chunks the retriever fetches (default: 10x k, min 50)"
     )
     parser.add_argument("--label", default="", help="free-text note for this run")
+    parser.add_argument(
+        "--dense-unit", choices=["chunk", "window"], default=None,
+        help="what bge embeds: whole chunks (truncated at 512 tokens) or windows (src/windows.py)",
+    )
+    parser.add_argument("--rerank", action="store_true", help="cross-encoder rerank the fused pool (hybrid only)")
     args = parser.parse_args()
+    if args.rerank:
+        import retrieval
+
+        retrieval.RERANK_ENABLED = True
+    if args.dense_unit:
+        windows.DENSE_UNIT = args.dense_unit
     n_chunks = args.n_chunks if args.n_chunks is not None else max(50, args.k * 10)
 
     golden = load_golden(GOLDEN_PATH)
@@ -231,7 +246,10 @@ def main() -> None:
                 "unique_verses": len(ranked),
                 "first_hit_rank": blank_if_none(rank),
                 "found_by": " ".join(f"{leg}:{count}" for leg, count in sorted(legs.items())),
-                "filters": " ".join(f"{field}={value}" for field, value in sorted(filters.items())),
+                "filters": " ".join(
+                    f"{field}={'|'.join(value) if isinstance(value, list) else value}"
+                    for field, value in sorted(filters.items())
+                ),
                 "filter_outcome": blank_if_none(outcome),
             }
         )
@@ -241,7 +259,7 @@ def main() -> None:
     filtered_queries = sum(count for outcome, count in filter_counts.items() if outcome != "none")
     excluded_queries = filter_counts.get("excluded", 0)
 
-    print(f"\n=== {args.method} | k={args.k} verses | n_chunks={n_chunks} | {len(golden)} Qs | {rag.EMBEDDING_MODEL} ===")
+    print(f"\n=== {args.method} | k={args.k} verses | n_chunks={n_chunks} | {len(golden)} Qs | {rag.EMBEDDING_MODEL} | dense_unit={windows.DENSE_UNIT} ===")
     print(f"recall@{args.k}: {overall_recall:.3f}    MRR: {overall_mrr:.3f}")
     print(f"unique verses per query (mean): {mean([float(q['unique_verses']) for q in per_question]):.1f}")
     if correct_total:
@@ -290,6 +308,8 @@ def main() -> None:
         percent(excluded_queries, len(golden)) if filter_counts else "",
         round(mean(first_hit_ranks), 2) if first_hit_ranks else "",
         round(mean([float(q["unique_verses"]) for q in per_question]), 1),
+        windows.DENSE_UNIT,
+        int(args.rerank),
         args.label,
     ]
     append_row(RESULTS_PATH, RESULTS_HEADER, [record])

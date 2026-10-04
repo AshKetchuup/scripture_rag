@@ -7,7 +7,6 @@
 chromadb>=0.5.5           # local persistent vector store
 fastembed>=0.4.0          # LOCAL embeddings (bge/e5/mxbai/nomic, ONNX, no torch) — default
 google-genai>=1.0.0       # Gemini generation
-openai>=1.51.0            # optional: OpenAI embeddings/generation if you add a key
 # Optional local backend for ANY HuggingFace model (heavier — pulls torch):
 #   sentence-transformers>=3.1.0
 python-dotenv>=1.0.1

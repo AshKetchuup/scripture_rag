@@ -8,6 +8,10 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 import embeddings as rag
+import rerank
+import windows
+
+RERANK_ENABLED = os.getenv("RERANK", "0") == "1"
 
 # "BG2.47", "2.47", "2:47" — the optional BG prefix matters because ids look like
 # "BG2.47" and \b never fires between the "G" and the "2".
@@ -162,6 +166,25 @@ def last_commentator(text: str) -> str | None:
     return max(candidates)[2] if candidates else None
 
 
+def all_commentators(text: str) -> list[str]:
+    """Canonical keys of EVERY commentator named in the text, in order of first mention.
+
+    De-duplicated: "Shankara ... Sankaracharya" is one commentator, not two. Same
+    alias patterns (word-bounded) as last_commentator(), which stays the answer to
+    "who is the PRIMARY (most recent) one" for single-commentator follow-ups.
+    """
+    matches = sorted(
+        (match.start(), -alias_length, canonical)
+        for pattern, alias_length, canonical in _ALIAS_PATTERNS
+        for match in pattern.finditer(text)
+    )
+    ordered: list[str] = []
+    for _, _, canonical in matches:
+        if canonical not in ordered:
+            ordered.append(canonical)
+    return ordered
+
+
 def parse_query_filters(query: str) -> dict:
     """Pull hard metadata constraints out of a natural-language query.
 
@@ -180,9 +203,13 @@ def parse_query_filters(query: str) -> dict:
         if chapter_only:
             filters["chapter"] = int(chapter_only.group(1))
 
-    commentator = last_commentator(query_lower)
-    if commentator:
-        filters["commentator"] = commentator
+    # One commentator keeps the plain-string shape (existing behaviour, byte-for-byte);
+    # two or more become a list so a comparison keeps BOTH sides in the candidate pool.
+    commentators = all_commentators(query_lower)
+    if len(commentators) == 1:
+        filters["commentator"] = commentators[0]
+    elif commentators:
+        filters["commentator"] = commentators
 
     return filters
 
@@ -305,14 +332,19 @@ def to_chroma_where(filters: dict) -> dict | None:
     """Chroma rejects a multi-key `where` dict — >1 condition must be wrapped in $and."""
     if not filters:
         return None
-    if len(filters) == 1:
-        return {field: {"$eq": value} for field, value in filters.items()}
-    return {"$and": [{field: {"$eq": value}} for field, value in filters.items()]}
+    conditions = [
+        {field: {"$in": list(value)} if isinstance(value, (list, tuple)) else {"$eq": value}}
+        for field, value in filters.items()
+    ]
+    return conditions[0] if len(conditions) == 1 else {"$and": conditions}
 
 
 def matches_filters(metadata: dict, filters: dict) -> bool:
     """Same predicate as to_chroma_where(), for filtering BM25 hits in Python."""
-    return all(metadata.get(field) == value for field, value in filters.items())
+    return all(
+        metadata.get(field) in value if isinstance(value, (list, tuple)) else metadata.get(field) == value
+        for field, value in filters.items()
+    )
 
 
 RRF_K = 60  # rank-fusion damping: flattens the gap between rank 1 and rank 2
@@ -327,6 +359,9 @@ def dense_candidates(collection, query: str, pool: int, where: dict | None) -> t
     against these 768-dim bge vectors. embed_query (not embed_texts) also applies
     bge's asymmetric query instruction prefix; documents are indexed without it.
     """
+    if windows.DENSE_UNIT == "window":  # long commentaries: rank parents by their windows
+        return windows.dense_parent_candidates(query, pool, where)
+
     query_vector = rag.embed_query(query)
     results = collection.query(
         query_embeddings=[query_vector],
@@ -425,16 +460,12 @@ def retrieve_hybrid(
                 "filters": filters,
             }
         )
-        if len(hits) >= top_k:
+        if len(hits) >= max(top_k, rerank.RERANK_POOL if RERANK_ENABLED else top_k):
             break
-    return hits
+    if RERANK_ENABLED:
+        return rerank.rerank_hits(query, hits, top_k)
+    return hits[:top_k]
 
-
-# ----------------------------------------------------------------------------
-# Dispatcher — the single retrieval entry point the CLI / API / UI all call, so
-# switching methods is one env var instead of an edit in four files.
-# RETRIEVAL_METHOD = hybrid (default) | dense | graph
-# ----------------------------------------------------------------------------
 def retrieve(
     collection,
     query: str,
@@ -443,10 +474,7 @@ def retrieve(
     question: str | None = None,
     context: str | None = None,
 ) -> list[dict]:
-    """Route to a retriever. `method` wins; otherwise re-read RETRIEVAL_METHOD from the
-    environment on EVERY call, so parajnana's /method command takes effect by rewriting
-    os.environ. (It previously defaulted to "hybrid" as a parameter and never consulted
-    the env at all, which made /method silently a no-op.)"""
+    """Route to a retriever."""
     method = (method or os.getenv("RETRIEVAL_METHOD", "hybrid")).lower()
     if method == "dense":
         return rag.retrieve(collection, query, top_k)

@@ -6,6 +6,11 @@ making it **fast**, making it **good**, and getting it **deployed and kept deplo
 
 Written against measured numbers, not vibes. Re-measure before trusting any of it.
 
+**For the ordering of the current work — reranker, graph, de-slop — read `docs/PLAN.md`
+first.** This file is the surrounding context: latency, deployment and LLMOps. The three
+active tracks have their own specs (`docs/RERANKER.md`, `docs/GRAPH_RETRIEVAL.md`,
+`docs/CLEANUP.md`), and the reading list is `docs/RESOURCES.md`.
+
 ---
 
 ## Measured baseline
@@ -31,7 +36,8 @@ Chroma on disk: **49MB**. Raw corpus: 37MB. 3,576 chunks over 719 verses.
 ## Three findings that redirect the obvious plan
 
 ### 1. Do not fine-tune the LLM yet
-`recall@5 = 0.36` — the correct verse is **absent from the context 64% of the time**.
+`recall@5 = 0.44` (golden v2) — the correct verse is **absent from the context ~56% of
+the time**.
 Fine-tuning adjusts style, format and tone. It cannot make a model cite a verse it was
 never shown. Fine-tuning now would burn weeks and barely move the eval. Fix retrieval
 first. (Secondary: 40 golden examples is ~2 orders of magnitude short of an SFT set.)
@@ -47,20 +53,19 @@ see Phase 3. Most vector-DB advice assumes a corpus that grows; yours doesn't.
 
 ---
 
-## Phase 0 — Verify silent context truncation (do first, ~30 min)
+## Phase 0 — ~~Verify silent context truncation~~ (moot; one part survives)
 
-Ollama's default `num_ctx` is **2048 tokens**. We send **~2,700**. `num_ctx` is never
-set in `src/embeddings.py`. If the default applies, Ollama is **discarding the earliest
-retrieved passages before the model ever sees them**.
+The original worry: Ollama's default `num_ctx` is **2048 tokens** and we send ~2,700, so
+Ollama would have been **silently discarding the earliest retrieved passages**.
 
-That is a correctness bug dressed as a performance problem, and it would corrupt every
-generation-quality judgement made until it's fixed.
+**This no longer applies.** Generation runs on Gemini, whose context window is orders of
+magnitude larger than anything this pipeline sends, and the Ollama path is being deleted
+(`docs/CLEANUP.md`). It is recorded here because the *class* of bug is worth remembering:
+a correctness failure dressed as a performance problem, invisible in every metric.
 
-- Set `num_ctx` explicitly and diff the answers.
-- If they change: this outranks everything else in this document.
-- Add an assertion/log when the rendered prompt exceeds `num_ctx`. Never truncate silently.
-
-**Acceptance:** prompt token count is logged per turn, and exceeding the window is loud.
+What survives, and moves into Phase 1.2: **log the rendered prompt's token count per
+turn, and make exceeding any configured limit loud.** Never truncate silently. That is
+also the measurement you need before capping chunk size.
 
 ---
 
@@ -73,8 +78,10 @@ local because they measurably are not a problem (0.11s warm) and keep the ingest
 key-free and offline.
 
 This weakens the "fully local, no keys" claim in `AGENTS.md`. That's a deliberate
-trade: a demo nobody will wait for has no value. Ollama stays supported as the offline
-path, and the eval harness needs no LLM at all, so retrieval work stays fully local.
+trade: a demo nobody will wait for has no value. Embeddings, indexing and the entire
+eval harness still need no key and no network, so all retrieval work stays fully local —
+only *generation* now requires an API. Ollama was kept as an offline fallback for a
+while; item 6 below retires it.
 
 Ordered by expected ROI:
 
@@ -112,9 +119,11 @@ Ordered by expected ROI:
 4. **Preload bge at process start**, don't lazily load on first query (3.5s).
 5. **Stream everywhere.** `parajnana` streams; `app/api.py` and `app/ui.py` do not.
    Doesn't reduce latency — transforms perceived latency.
-6. **Keep the local path viable:** `llama3.2:3b` over `llama3.1:8b`, `keep_alive` set so
-   the model doesn't unload between turns. Grounded citation-from-context is a task
-   small models do well, because the answer is already in the prompt.
+6. ~~**Keep the local path viable.**~~ **Reversed — the local path is being deleted.**
+   CPU generation was measured at 27.6s against Gemini's 1.76s, so the Ollama branch has
+   been dead code since generation moved. Removing it is step 0 of `docs/PLAN.md`; the
+   inventory is in `docs/CLEANUP.md`. The table above stays as the evidence for the
+   decision. Embeddings and the whole eval harness remain local and key-free.
 
 **Acceptance:** p50 end-to-end < 3s warm on the managed path; cold start < 2s;
 recall@5 unchanged (retrieval untouched by all of this).
@@ -124,12 +133,20 @@ recall@5 unchanged (retrieval untouched by all of this).
 ## Phase 2 — Quality, in payback order
 
 ### 2a. Cross-encoder reranker — do this first
-Retrieve 50 → rerank with `bge-reranker-base` → keep 3. **No training required.**
-Typically the largest single recall@5 gain available at this stage, and it *shrinks*
-the context, so it pays into Phase 1 as well.
+**Full spec: `docs/RERANKER.md`. Stubs: `src/rerank.py`.**
 
-**Acceptance:** a new `results.csv` row; recall@5 materially above the 0.3604 hybrid
-baseline. If it isn't, say so in the label and keep the negative result.
+Retrieve ~50 → fuse → rerank the top 30 with a cross-encoder → keep 3–5. **No training
+required, no re-index.** Typically the largest single recall@5 gain available at this
+stage, and it *shrinks* the context, so it pays into Phase 1 as well.
+
+Two things the spec adds that are specific to this corpus: start with
+`Xenova/ms-marco-MiniLM-L-6-v2` (0.08 GB, ONNX via the `fastembed` you already depend on)
+rather than `bge-reranker-base` (1.04 GB) on a GPU-less laptop; and note that a
+cross-encoder truncates at 512 tokens while **11.6% of chunks exceed that** (max 35,403
+chars), so what the reranker scores and what the LLM reads must be different strings.
+
+**Acceptance:** a new `results.csv` row; recall@5 materially above the **0.4417** hybrid
+baseline (golden v2). If it isn't, say so in the label and keep the negative result.
 
 ### 2b. Fine-tune the *embedding* model, not the LLM
 `bge-base` on (question → verse) pairs, MultipleNegativesRankingLoss. This attacks
@@ -206,14 +223,18 @@ change must never silently corrupt a deploy — it should fail loudly at build t
 
 ## Sequencing
 
+`docs/PLAN.md` holds the live, step-by-step ordering for the reranker / graph / de-slop
+work. This table is the longer arc it sits inside.
+
 | order | work | why here |
 |---|---|---|
-| 0 | Verify `num_ctx` truncation | correctness gates every quality judgement |
-| 1 | Rotate key; managed generation; trim context | unblocks iteration speed |
-| 2 | Reranker | biggest recall win, no training |
-| 3 | Multi-turn golden set | prerequisite for a trustworthy CI gate |
-| 4 | Eval-gated CI + baked-index deploy | the portfolio differentiator |
-| 5 | Embedding fine-tune | only after the reranker plateaus |
-| 6 | LLM fine-tune | only if recall@5 > 0.8 and errors are format-only |
+| 0 | ~~Verify `num_ctx` truncation~~ | moot once local generation is deleted — Gemini has no 2048-token default. Fold the prompt-size **logging** into Phase 1.2 instead |
+| 1 | Managed generation; trim context | **done** for generation; the per-chunk size cap (1.2) is still open |
+| 2 | **Reranker** (`docs/RERANKER.md`) | biggest recall win, no training, no re-index |
+| 3 | Filter fix, concept lexicon, graph (`docs/GRAPH_RETRIEVAL.md`) | the capabilities hybrid cannot express |
+| 4 | Multi-turn golden set | prerequisite for a trustworthy CI gate |
+| 5 | Eval-gated CI + baked-index deploy | **CI gate exists** (`scripts/eval_gate.py`); it is gating a single-turn metric |
+| 6 | Embedding fine-tune | only after the reranker plateaus |
+| 7 | LLM fine-tune | only if recall@5 > 0.8 and errors are format-only |
 
-The temptation is to start at 6. Starting at 6 is how the project stalls.
+The temptation is to start at 7. Starting at 7 is how the project stalls.

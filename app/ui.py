@@ -17,7 +17,7 @@ import streamlit as st  # noqa: E402
 
 st.set_page_config(page_title="Bhagavad Gita RAG", page_icon="🕉️")
 st.title("🕉️ Bhagavad Gita — RAG")
-st.caption(f"embeddings: {rag.EMBEDDING_MODEL} ({rag.EMBEDDING_PROVIDER}) · generation: {rag.CHAT_MODEL}")
+st.caption(f"embeddings: {rag.EMBEDDING_MODEL} (local/{rag.LOCAL_EMBED_BACKEND}) · generation: {rag.CHAT_MODEL}")
 
 
 @st.cache_resource(show_spinner="Building index (first run only)...")

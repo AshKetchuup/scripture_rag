@@ -113,52 +113,9 @@ def serialise_sources(hits: list[dict]) -> list[dict]:
 
 
 def generate_tokens(messages: Sequence[Message], hits: list[dict]) -> Iterator[str]:
-    """Yield answer chunks, streaming natively when the pipeline supports it."""
-    question = messages[-1].content
+    """Yield answer chunks as Gemini streams them, with prior turns as context."""
     turns = [{"role": message.role, "content": message.content} for message in messages]
-
-    if hasattr(rag, "generate_chat_answer_stream"):
-        yield from rag.generate_chat_answer_stream(turns[:-1], question, hits)
-        return
-
-    yield from strip_dashes_stream(_stream_grounded_answer(question, hits))
-
-
-def _stream_grounded_answer(question: str, hits: list[dict]) -> Iterator[str]:
-    """Single-turn streaming fallback built on the same prompt as `generate_answer`."""
-    context = "\n\n".join(
-        f"[{hit['meta'].get('_id')} · {hit['meta'].get('commentator')}]\n{hit['text']}" for hit in hits
-    )
-    user_prompt = f"Context:\n{context}\n\nQuestion: {question}\n\nAnswer with citations:"
-
-    if rag.CHAT_PROVIDER == "gemini":
-        from google.genai import types
-
-        stream = rag.gemini_client().models.generate_content_stream(
-            model=rag.CHAT_MODEL,
-            contents=user_prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=rag.GROUNDED_ANSWER_SYSTEM_PROMPT, temperature=0.2
-            ),
-        )
-        for chunk in stream:
-            if chunk.text:
-                yield chunk.text
-        return
-
-    stream = rag.openai_client().chat.completions.create(
-        model=rag.CHAT_MODEL,
-        temperature=0.2,
-        stream=True,
-        messages=[
-            {"role": "system", "content": rag.GROUNDED_ANSWER_SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
-    for chunk in stream:
-        delta = chunk.choices[0].delta.content
-        if delta:
-            yield delta
+    yield from rag.generate_chat_answer_stream(turns[:-1], messages[-1].content, hits)
 
 
 def sse(event: str, data: Any) -> str:

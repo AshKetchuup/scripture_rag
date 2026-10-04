@@ -29,7 +29,6 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONIOENCODING=utf-8 \
     MODEL_CACHE_DIR=/opt/models \
     APP_ENV=production \
-    LLM_PROVIDER=gemini \
     LLM_MODEL=gemini-flash-lite-latest
 
 COPY --from=builder /opt/venv /opt/venv
