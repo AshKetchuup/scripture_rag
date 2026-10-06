@@ -57,9 +57,17 @@ Step 3, citations (section 2 items 13 and 14):
   composer. A smooth scroll was tried and dropped: its target went stale after the card expanded.
 - Opening a citation while the answer is still streaming works: it leaves the stream (see
   auto-scroll above), so new tokens do not pull the page back.
-- With "Show sources" off, citations stay plain text.
-- Tests: `npm test` in `web/` (9 tests, `node:test`, no new dependencies) covers the citation
-  parser, the passage splitter and the half-streamed-emphasis closer.
+- Two separate settings (`SettingsPanel.tsx`, saved on the device), switches with `role="switch"`:
+  - **Sources below the answer**, on by default: the source cards under each answer.
+  - **Citations in the text**, off by default. Off: citations are removed from the prose and the
+    space before them goes too, so the answer reads cleanly (`stripCitations` in `citations.ts`).
+    Anything shaped like a citation is removed, including a verse that was not retrieved; ordinary
+    parentheses stay. A citation that is still being written is held back while streaming, so no
+    half citation ever flashes. On: citations are buttons that open their card.
+  - On with sources off: nothing to open, so citations show as plain text and the panel says why.
+- Tests: `npm test` in `web/` (12 tests, `node:test`, no new dependencies) covers the citation
+  parser and stripper (including that no prefix of a streaming answer shows half a citation), the
+  passage splitter and the half-streamed-emphasis closer.
 - Limits: a citation shape not listed above (for example "2.47 and 2.48, Shankara") is left as
   plain text. Only the formats the prompt asks for and a few likely drifts were tested; real
   Gemini output was not observed (no key in the build environment). No prompt change is needed:
@@ -195,7 +203,8 @@ One job: get a question asked, or start the path.
 
 ### 3.4 Settings
 
-Two controls, no explanatory paragraphs: `Commentators` (1 to 5) and `Show sources`.
+Three controls: `Commentators` (1 to 5), `Sources below the answer` (on) and `Citations in the text`
+(off). Built as step 3.
 Saved on this device, as today. No "saved on this device" sentence.
 
 ---
@@ -223,7 +232,7 @@ No em dashes, no "not X but Y" lines, no poetry. Say what the thing is and does.
 | Loading | Gathering 3 perspectives… / Composing a grounded answer… | Searching the commentaries… / Writing the answer… |
 | Answer error | No answer could be composed — the retrieved passages are still available in this conversation. | Could not generate an answer. The passages found are below. [Retry] |
 | Network error | Could not reach the backend — {message} | Can't reach the server. Check your connection and retry. |
-| Settings | Tune / Reading mode / Choose your perspectives / ... | Settings / Commentators / Show sources |
+| Settings | Tune / Reading mode / Choose your perspectives / ... | Settings / Commentators / Sources below the answer / Citations in the text |
 | Sources header | 3 perspectives consulted | Sources (3) |
 | Missing verse label | — | Passage |
 | Role labels | Asked / Jñāna | Removed (`sr-only` only) |

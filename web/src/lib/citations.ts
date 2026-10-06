@@ -82,17 +82,25 @@ function verseLabel(chapter: number, from: number, to: number): string {
   return to > from ? `${chapter}.${from}-${to}` : `${chapter}.${from}`;
 }
 
-function resolveClause(clause: string, sources: Source[]): Resolved[] | null {
+/** What a citation clause says, before it is checked against any source. */
+interface Clause {
+  chapter: number;
+  from: number;
+  to: number;
+  /** Storage keys of the named commentators; empty for a verse-only citation. */
+  keys: string[];
+}
+
+/** Parse one clause, or null if it is not a citation: unknown commentator, backwards range, wrong shape. */
+function parseClause(clause: string): Clause | null {
   const trimmed = clause.trim();
 
   const byId = CHUNK_ID.exec(trimmed);
   if (byId) {
-    const chapter = Number(byId[1]);
-    const verse = Number(byId[2]);
     const key = byId[3].toLowerCase();
-    const source = findSource(sources, chapter, verse, verse, key);
-    if (source === -1) return null;
-    return [{ label: `${verseLabel(chapter, verse, verse)} ${COMMENTATOR_NAMES[key] ?? key}`, source }];
+    if (!(key in COMMENTATOR_NAMES)) return null;
+    const verse = Number(byId[2]);
+    return { chapter: Number(byId[1]), from: verse, to: verse, keys: [key] };
   }
 
   let chapter: number;
@@ -116,22 +124,33 @@ function resolveClause(clause: string, sources: Source[]): Resolved[] | null {
     return null;
   }
   if (to < from) return null;
+  if (nameList === undefined) return { chapter, from, to, keys: [] };
 
+  const names = nameList.split(/\s*(?:,|&|\band\b|\/)\s*/i).filter(Boolean);
+  if (names.length === 0) return null;
+  const keys: string[] = [];
+  for (const name of names) {
+    const key = commentatorKey(name);
+    if (key === null) return null;
+    keys.push(key);
+  }
+  return { chapter, from, to, keys };
+}
+
+function resolveClause(clause: string, sources: Source[]): Resolved[] | null {
+  const parsed = parseClause(clause);
+  if (parsed === null) return null;
+  const { chapter, from, to, keys } = parsed;
   const base = verseLabel(chapter, from, to);
 
   // Verse only: link to the first retrieved source for that verse.
-  if (nameList === undefined) {
+  if (keys.length === 0) {
     const source = findSource(sources, chapter, from, to, null);
     return source === -1 ? null : [{ label: base, source }];
   }
 
-  const names = nameList.split(/\s*(?:,|&|\band\b|\/)\s*/i).filter(Boolean);
-  if (names.length === 0) return null;
-
   const resolved: Resolved[] = [];
-  for (const name of names) {
-    const key = commentatorKey(name);
-    if (key === null) return null;
+  for (const key of keys) {
     const source = findSource(sources, chapter, from, to, key);
     if (source === -1) return null;
     resolved.push({ label: `${base} ${COMMENTATOR_NAMES[key]}`, source });
@@ -171,4 +190,30 @@ export function splitCitations(text: string, sources: Source[]): Segment[] {
 
   if (last < text.length) segments.push({ type: "text", value: text.slice(last) });
   return segments.length > 0 ? segments : [{ type: "text", value: text }];
+}
+
+// A bracketed group, with the one space (not newline) before it so removing it leaves no gap.
+const GROUP_WITH_SPACE = /[ \t]?(?:\(([^()]{3,160})\)|\[([^[\]]{3,160})\])/g;
+
+// A citation that is still being written: an opening bracket at the very end of the text whose
+// contents so far could still become `2.47`, `2.47-48, Shankara`, `BG2.47`, `2.47, Shankara; 18.66, Ramanuja`.
+const UNFINISHED_CITATION =
+  /[ \t]?[([]\s*(?:BG?)?\s*\d{0,2}(?:\.\d{0,3})?(?:\s*-\s*\d{0,3})?(?:\s*[,|;][A-Za-z0-9 .&,;|-]*)?\s*$/i;
+
+/**
+ * Remove citations from the prose: every bracketed group that is shaped like one
+ * (`(2.47, Shankara)`, `(18.17-18, Sivananda)`, `[BG2.47 | Shankara]`, `(2.47; 18.66, Ramanuja)`),
+ * whether or not it matches a retrieved source. Groups that are not citations are left alone.
+ * The space before a removed citation goes with it, so `work (2.47, Shankara).` reads `work.`
+ *
+ * While the text is still streaming, pass `unfinished: true` to also drop a citation that has
+ * been opened but not closed yet, so it never flashes as half a citation.
+ */
+export function stripCitations(text: string, options: { unfinished?: boolean } = {}): string {
+  let out = text.replace(GROUP_WITH_SPACE, (match: string, round?: string, square?: string) => {
+    const inner = round ?? square ?? "";
+    return inner.split(/\s*;\s*/).every((clause) => parseClause(clause) !== null) ? "" : match;
+  });
+  if (options.unfinished) out = out.replace(UNFINISHED_CITATION, "");
+  return out;
 }

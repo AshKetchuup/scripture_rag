@@ -4,7 +4,7 @@ import { memo, useMemo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import type { Source } from "@/lib/api";
 import { closeOpenEmphasis } from "@/lib/markdown";
-import remarkCitations from "@/lib/remarkCitations";
+import remarkCitations, { type CitationOptions } from "@/lib/remarkCitations";
 
 /**
  * The model answers in Markdown. Only the elements it needs are rendered; anything else
@@ -50,22 +50,31 @@ const components: Components = {
   h6: ({ children }) => <p className="mb-5 font-semibold text-ink">{children}</p>,
 };
 
+/**
+ * What happens to `(2.47, Shankara)` in the text:
+ * - `hidden`: removed, the answer reads without them
+ * - `links`: a button that opens that source (needs `sources` and `onCite`)
+ * - `plain`: left exactly as the model wrote it
+ */
+export type CitationMode = "hidden" | "links" | "plain";
+
 interface Props {
   text: string;
   /** True while tokens are still arriving: an unfinished `**` is closed so it never shows as asterisks. */
   streaming?: boolean;
-  /** With both of these, `(2.47, Shankara)` in the text becomes a button that opens that source. */
+  citations?: CitationMode;
   sources?: Source[];
   onCite?: (index: number) => void;
 }
 
-function Answer({ text, streaming = false, sources, onCite }: Props) {
-  const linked = sources !== undefined && onCite !== undefined;
+function Answer({ text, streaming = false, citations = "plain", sources, onCite }: Props) {
+  const linked = citations === "links" && sources !== undefined && onCite !== undefined;
 
-  const remarkPlugins = useMemo(
-    () => (linked ? [[remarkCitations, { sources }] as [typeof remarkCitations, { sources: Source[] }]] : []),
-    [linked, sources],
-  );
+  const remarkPlugins = useMemo(() => {
+    if (linked) return [[remarkCitations, { mode: "links", sources }]];
+    if (citations === "hidden") return [[remarkCitations, { mode: "hidden", streaming }]];
+    return [];
+  }, [linked, citations, sources, streaming]) as [typeof remarkCitations, CitationOptions][];
 
   const withCitations = useMemo<Components>(
     () => ({

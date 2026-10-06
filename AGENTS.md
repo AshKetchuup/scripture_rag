@@ -35,8 +35,9 @@ and tokenizer first; the graph's real value is CITES edges + concept bridging.
 **Web UI (`web/`, Next.js "Jnana") plan → `docs/UI_PLAN.md`.** Steps 1-2 built: Markdown
 rendering, `src/dashes.py` dash filter + `tests/`, new copy, then the shell/composer layout
 fixes (header, Stop, scroll-follow, contrast, dvh), then clickable citations + source cards
-(`web/src/lib/citations.ts`, `Sources.tsx`, `Reply.tsx`; `npm test` in `web/`). Still plan: settings
-popover, desktop sources rail, landing composer, graph slot. The system-prompt edits in it are
+(`web/src/lib/citations.ts`, `Sources.tsx`, `Reply.tsx`; `npm test` in `web/`), with two settings:
+sources below the answer (on) and citations in the text (off). Still plan: settings popover,
+desktop sources rail, landing composer, graph slot. The system-prompt edits in it are
 the owner's call and have NOT been made.
 
 **Speed / quality / deploy / LLMOps plan → `docs/ROADMAP.md`** (measured baseline,

@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useState } from "react";
 import type { Source } from "@/lib/api";
-import Answer from "./Answer";
+import Answer, { type CitationMode } from "./Answer";
 import Sources, { type Reveal } from "./Sources";
 
 interface Props {
@@ -12,11 +12,14 @@ interface Props {
   stopped?: boolean;
   /** This is the reply being written right now. */
   streaming: boolean;
+  /** The list of sources under the answer. */
   showSources: boolean;
+  /** Citations inside the answer text. */
+  inlineCitations: boolean;
 }
 
 /** One answer and the sources under it. Owns which source is open, so a citation in the text can open it. */
-function Reply({ content, sources, error, stopped, streaming, showSources }: Props) {
+function Reply({ content, sources, error, stopped, streaming, showSources, inlineCitations }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   const [reveal, setReveal] = useState<Reveal | null>(null);
 
@@ -27,6 +30,8 @@ function Reply({ content, sources, error, stopped, streaming, showSources }: Pro
   }, []);
 
   const visibleSources = showSources ? sources : undefined;
+  // Citations in the text can only open something if the list below is shown.
+  const citations: CitationMode = !inlineCitations ? "hidden" : visibleSources ? "links" : "plain";
 
   return (
     <>
@@ -35,8 +40,9 @@ function Reply({ content, sources, error, stopped, streaming, showSources }: Pro
         <Answer
           text={content}
           streaming={streaming}
+          citations={citations}
           sources={visibleSources}
-          onCite={visibleSources ? cite : undefined}
+          onCite={cite}
         />
       )}
       {!content && !error && !stopped && (

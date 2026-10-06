@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { streamChat, type ChatMessage, type Source } from "@/lib/api";
 import Reply from "./Reply";
+import SettingsPanel from "./SettingsPanel";
 import Composer from "./Composer";
 import { HEADER_ACTIONS_ID } from "./Header";
 
@@ -51,23 +52,16 @@ const OPENERS = [
   "Why does Arjuna set down his bow?",
 ];
 
-const COMMENTATOR_COUNTS = [1, 2, 3, 4, 5];
-
 function commentators(count: number): string {
   return `${count} commentator${count === 1 ? "" : "s"}`;
-}
-
-function commentatorCopy(count: number): string {
-  if (count === 1) return "Passages come from one commentator.";
-  if (count === 5) return "Passages come from all five commentators when the results include them.";
-  return `Passages come from up to ${count} different commentators.`;
 }
 
 export default function Chat({ seed }: { seed?: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [showSources, setShowSources] = useState(true);
+  const [showSources, setShowSources] = useState(true); // the list under each answer: on by default
+  const [inlineCitations, setInlineCitations] = useState(false); // citations inside the text: off by default
   const [commentatorCount, setCommentatorCount] = useState(3);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null);
@@ -167,6 +161,8 @@ export default function Chat({ seed }: { seed?: string }) {
     const sourcePreference = window.localStorage.getItem("jnana-show-sources");
     if (sourcePreference !== null) setShowSources(sourcePreference === "true");
 
+    setInlineCitations(window.localStorage.getItem("jnana-inline-citations") === "true");
+
     const countPreference = Number(window.localStorage.getItem("jnana-commentator-count"));
     if (Number.isInteger(countPreference) && countPreference >= 1 && countPreference <= 5) {
       setCommentatorCount(countPreference);
@@ -211,6 +207,11 @@ export default function Chat({ seed }: { seed?: string }) {
     window.localStorage.setItem("jnana-show-sources", String(next));
   };
 
+  const updateInlineCitations = (next: boolean) => {
+    setInlineCitations(next);
+    window.localStorage.setItem("jnana-inline-citations", String(next));
+  };
+
   const updateCommentatorCount = (next: number) => {
     setCommentatorCount(next);
     window.localStorage.setItem("jnana-commentator-count", String(next));
@@ -253,45 +254,14 @@ export default function Chat({ seed }: { seed?: string }) {
       <div className="flex-1 px-4 pb-44 pt-6 sm:px-8 sm:pt-10">
         <div className="mx-auto max-w-reading">
           {settingsOpen && (
-            <section id="settings-panel" className="animate-fade-rise mb-8 border border-rule bg-surface p-5 sm:mb-10 sm:p-7" aria-label="Settings">
-              <h2 className="font-display text-3xl font-light text-ink">Commentators</h2>
-
-              <div className="mt-5 grid grid-cols-5 gap-2" role="group" aria-label="Number of commentators">
-                {COMMENTATOR_COUNTS.map((count) => (
-                  <button
-                    key={count}
-                    type="button"
-                    onClick={() => updateCommentatorCount(count)}
-                    aria-pressed={commentatorCount === count}
-                    className={`min-h-12 border font-display text-2xl transition-colors ${
-                      commentatorCount === count
-                        ? "border-gold-ink bg-gold-ink text-parchment"
-                        : "border-rule bg-parchment text-ink hover:border-gold hover:text-gold-ink"
-                    }`}
-                  >
-                    {count}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-3 text-base leading-relaxed text-ink-soft">{commentatorCopy(commentatorCount)}</p>
-
-              <button
-                type="button"
-                onClick={() => updateSourcesVisibility(!showSources)}
-                aria-pressed={showSources}
-                className="mt-7 flex min-h-14 w-full items-center justify-between gap-5 border-t border-rule pt-5 text-left"
-              >
-                <span>
-                  <span className="block font-display text-2xl text-ink">Show sources</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-ink-faint sm:text-base">
-                    List the verses behind each answer.
-                  </span>
-                </span>
-                <span className={`shrink-0 border px-3 py-1 text-sm uppercase tracking-widest-xs ${showSources ? "border-gold-ink text-gold-ink" : "border-rule text-ink-faint"}`}>
-                  {showSources ? "On" : "Off"}
-                </span>
-              </button>
-            </section>
+            <SettingsPanel
+              commentatorCount={commentatorCount}
+              onCommentatorCount={updateCommentatorCount}
+              showSources={showSources}
+              onShowSources={updateSourcesVisibility}
+              inlineCitations={inlineCitations}
+              onInlineCitations={updateInlineCitations}
+            />
           )}
 
           {turns.length === 0 && (
@@ -335,6 +305,7 @@ export default function Chat({ seed }: { seed?: string }) {
                   stopped={turn.stopped}
                   streaming={streaming && index === turns.length - 1}
                   showSources={showSources}
+                  inlineCitations={inlineCitations}
                 />
               )}
             </article>
