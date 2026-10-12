@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TextPacer } from "@/lib/pacer";
 import { streamChat, type ChatMessage, type Source } from "@/lib/api";
 import Reply from "./Reply";
 import Composer from "./Composer";
@@ -51,6 +52,10 @@ const OPENERS = [
   "Why does Arjuna set down his bow?",
 ];
 
+const MIN_ANSWER_WORDS = 50;
+const MAX_ANSWER_WORDS = 200;
+const DEFAULT_ANSWER_WORDS = 150;
+
 const COMMENTATOR_COUNTS = [1, 2, 3, 4, 5];
 
 function commentators(count: number): string {
@@ -69,16 +74,18 @@ export default function Chat({ seed }: { seed?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showSources, setShowSources] = useState(true);
   const [commentatorCount, setCommentatorCount] = useState(3);
+  const [answerWords, setAnswerWords] = useState(DEFAULT_ANSWER_WORDS);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null);
   const [awayFromEnd, setAwayFromEnd] = useState(false);
   const seeded = useRef(false);
   const follow = useRef(true); // keep the newest text in view as it arrives
   const abort = useRef<AbortController | null>(null);
-  // Tokens arrive far faster than the screen refreshes. They collect here and are applied
-  // once per animation frame, so the answer re-renders at most 60 times a second.
-  const pendingTokens = useRef("");
+  // Tokens arrive in bursts. They collect in the pacer, and a frame loop reveals them at a
+  // steady rate so the answer appears at a readable pace.
+  const pacer = useRef(new TextPacer());
   const tokenFrame = useRef<number | null>(null);
+  const drainWaiters = useRef<(() => void)[]>([]);
 
   const patchAnswer = useCallback(
     (patch: (turn: Turn) => Turn) =>
@@ -88,27 +95,50 @@ export default function Chat({ seed }: { seed?: string }) {
     [],
   );
 
-  const flushTokens = useCallback(() => {
+  const settleDrain = () => {
+    drainWaiters.current.forEach((resolve) => resolve());
+    drainWaiters.current = [];
+  };
+
+  const revealFrame = useCallback(
+    (now: number) => {
+      tokenFrame.current = null;
+      const text = pacer.current.tick(now);
+      if (text) patchAnswer((turn) => ({ ...turn, content: turn.content + text }));
+      if (pacer.current.pending > 0) {
+        tokenFrame.current = requestAnimationFrame(revealFrame);
+      } else {
+        settleDrain();
+      }
+    },
+    [patchAnswer],
+  );
+
+  const queueToken = useCallback(
+    (text: string) => {
+      pacer.current.push(text);
+      tokenFrame.current ??= requestAnimationFrame(revealFrame);
+    },
+    [revealFrame],
+  );
+
+  /** Resolves once everything received so far has been revealed (or discarded by Stop). */
+  const drainTokens = useCallback(
+    () =>
+      pacer.current.pending === 0
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => drainWaiters.current.push(resolve)),
+    [],
+  );
+
+  const discardTokens = useCallback(() => {
+    pacer.current.clear();
     if (tokenFrame.current !== null) {
       cancelAnimationFrame(tokenFrame.current);
       tokenFrame.current = null;
     }
-    const text = pendingTokens.current;
-    if (!text) return;
-    pendingTokens.current = "";
-    patchAnswer((turn) => ({ ...turn, content: turn.content + text }));
-  }, [patchAnswer]);
-
-  const queueToken = useCallback(
-    (text: string) => {
-      pendingTokens.current += text;
-      tokenFrame.current ??= requestAnimationFrame(() => {
-        tokenFrame.current = null;
-        flushTokens();
-      });
-    },
-    [flushTokens],
-  );
+    settleDrain();
+  }, []);
 
   useEffect(
     () => () => {
@@ -134,7 +164,7 @@ export default function Chat({ seed }: { seed?: string }) {
       try {
         await streamChat(
           history.map(({ role, content }) => ({ role, content })),
-          { commentatorCount },
+          { commentatorCount, answerWords },
           {
             onSources: (sources) => patchAnswer((turn) => ({ ...turn, sources })),
             onToken: queueToken,
@@ -153,15 +183,21 @@ export default function Chat({ seed }: { seed?: string }) {
           }));
         }
       } finally {
-        flushTokens();
+        if (controller.signal.aborted) discardTokens();
+        else await drainTokens();
         abort.current = null;
         setStreaming(false);
       }
     },
-    [commentatorCount, flushTokens, patchAnswer, queueToken, streaming, turns],
+    [answerWords, commentatorCount, discardTokens, drainTokens, patchAnswer, queueToken, streaming, turns],
   );
 
-  const stop = useCallback(() => abort.current?.abort(), []);
+  const stop = useCallback(() => {
+    if (!abort.current) return;
+    abort.current.abort();
+    discardTokens();
+    patchAnswer((turn) => ({ ...turn, stopped: true }));
+  }, [discardTokens, patchAnswer]);
 
   useEffect(() => {
     const sourcePreference = window.localStorage.getItem("jnana-show-sources");
@@ -170,6 +206,10 @@ export default function Chat({ seed }: { seed?: string }) {
     const countPreference = Number(window.localStorage.getItem("jnana-commentator-count"));
     if (Number.isInteger(countPreference) && countPreference >= 1 && countPreference <= 5) {
       setCommentatorCount(countPreference);
+    }
+    const wordsPreference = Number(window.localStorage.getItem("jnana-answer-words"));
+    if (wordsPreference >= MIN_ANSWER_WORDS && wordsPreference <= MAX_ANSWER_WORDS) {
+      setAnswerWords(wordsPreference);
     }
     setPreferencesLoaded(true);
   }, []);
@@ -214,6 +254,11 @@ export default function Chat({ seed }: { seed?: string }) {
   const updateCommentatorCount = (next: number) => {
     setCommentatorCount(next);
     window.localStorage.setItem("jnana-commentator-count", String(next));
+  };
+
+  const updateAnswerWords = (next: number) => {
+    setAnswerWords(next);
+    window.localStorage.setItem("jnana-answer-words", String(next));
   };
 
   const newConversation = () => {
@@ -274,6 +319,27 @@ export default function Chat({ seed }: { seed?: string }) {
                 ))}
               </div>
               <p className="mt-3 text-base leading-relaxed text-ink-soft">{commentatorCopy(commentatorCount)}</p>
+
+              <div className="mt-7 border-t border-rule pt-5">
+                <label htmlFor="answer-length" className="flex items-baseline justify-between gap-5">
+                  <span className="font-display text-2xl text-ink">Answer length</span>
+                  <span className="text-base text-ink-soft">About {answerWords} words</span>
+                </label>
+                <input
+                  id="answer-length"
+                  type="range"
+                  min={MIN_ANSWER_WORDS}
+                  max={MAX_ANSWER_WORDS}
+                  step={10}
+                  value={answerWords}
+                  onChange={(event) => updateAnswerWords(Number(event.target.value))}
+                  className="mt-3 h-11 w-full cursor-pointer accent-gold-ink"
+                />
+                <div className="flex justify-between text-sm text-ink-faint">
+                  <span>{MIN_ANSWER_WORDS} words</span>
+                  <span>{MAX_ANSWER_WORDS} words</span>
+                </div>
+              </div>
 
               <button
                 type="button"

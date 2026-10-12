@@ -62,7 +62,7 @@ export default function Composer({ onSend, onStop, streaming, showJump, onJump }
             <button
               type="button"
               onClick={onStop}
-              className="min-h-11 shrink-0 border border-ink px-5 text-base font-medium text-ink transition-colors hover:bg-ink hover:text-parchment"
+              className="min-h-14 min-w-24 shrink-0 border border-ink px-7 text-lg font-medium text-ink transition-colors hover:bg-ink hover:text-parchment"
             >
               Stop
             </button>
@@ -71,7 +71,7 @@ export default function Composer({ onSend, onStop, streaming, showJump, onJump }
               type="button"
               onClick={submit}
               disabled={!value.trim()}
-              className="min-h-11 shrink-0 bg-gold-ink px-5 text-base font-medium text-parchment transition-colors hover:bg-ink disabled:cursor-not-allowed disabled:opacity-40"
+              className="min-h-14 min-w-24 shrink-0 bg-ink px-7 text-lg font-semibold text-parchment shadow-sm transition-colors hover:bg-gold-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-ink active:scale-95 disabled:cursor-not-allowed disabled:bg-ink-faint disabled:opacity-60"
             >
               Ask
             </button>

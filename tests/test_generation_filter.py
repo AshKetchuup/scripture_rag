@@ -51,3 +51,8 @@ def test_web_chat_fallback_streamer_is_filtered(monkeypatch):
     monkeypatch.delattr(rag, "generate_chat_answer_stream")  # force the fallback path
     messages = [chat.Message(role="user", content="what is karma yoga?")]
     assert "".join(chat.generate_tokens(messages, HITS)) == EXPECTED
+
+
+def test_answer_words_adds_a_length_line_to_the_user_prompt_only_when_given():
+    assert "Length:" not in rag.build_user_prompt("q", HITS)
+    assert "Length: about 80 words" in rag.build_user_prompt("q", HITS, answer_words=80)
