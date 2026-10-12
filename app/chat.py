@@ -43,6 +43,8 @@ class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1)
     top_k: int = rag.RETRIEVAL_TOP_K
     commentator_count: int = Field(default=3, ge=1, le=5)
+    # Target answer length. None keeps the system prompt's default (a developed answer).
+    answer_words: int | None = Field(default=None, ge=50, le=200)
 
 
 def select_commentator_views(hits: list[dict], commentator_count: int) -> list[dict]:
@@ -112,10 +114,10 @@ def serialise_sources(hits: list[dict]) -> list[dict]:
     ]
 
 
-def generate_tokens(messages: Sequence[Message], hits: list[dict]) -> Iterator[str]:
+def generate_tokens(messages: Sequence[Message], hits: list[dict], answer_words: int | None = None) -> Iterator[str]:
     """Yield answer chunks as Gemini streams them, with prior turns as context."""
     turns = [{"role": message.role, "content": message.content} for message in messages]
-    yield from rag.generate_chat_answer_stream(turns[:-1], messages[-1].content, hits)
+    yield from rag.generate_chat_answer_stream(turns[:-1], messages[-1].content, hits, answer_words=answer_words)
 
 
 def sse(event: str, data: Any) -> str:
@@ -142,7 +144,7 @@ def make_router(get_collection) -> APIRouter:
                     )
                     queue.put_nowait(sse("sources", serialise_sources(hits)))
                     rag.require_generation_key()
-                    for token in generate_tokens(request.messages, hits):
+                    for token in generate_tokens(request.messages, hits, request.answer_words):
                         queue.put_nowait(sse("token", {"text": token}))
                 except Exception as exc:  # surfaced to the UI instead of a dead stream
                     queue.put_nowait(sse("error", {"message": f"{type(exc).__name__}: {exc}"}))

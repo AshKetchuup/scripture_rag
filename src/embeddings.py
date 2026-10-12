@@ -156,7 +156,8 @@ GROUNDED_ANSWER_SYSTEM_PROMPT = (
     "and gloss it once, briefly.\n"
     "\n"
     "DEVELOP THE ANSWER. Unless the question is a simple factual lookup, write four to six "
-    "substantive paragraphs, roughly 350–600 words. After the opening answer, explain the "
+    "substantive paragraphs, roughly 350–600 words, unless the question states a target "
+    "length, which then overrides this. After the opening answer, explain the "
     "reasoning in the passages, unpack the important term or distinction, and draw out the "
     "practical or contemplative implication the text genuinely supports. Let the reader see "
     "how the answer follows from the verses rather than merely receiving a conclusion.\n"
@@ -380,8 +381,9 @@ def format_context(hits: list[dict]) -> str:
     )
 
 
-def build_user_prompt(query: str, hits: list[dict]) -> str:
-    return f"Passages:\n{format_context(hits)}\n\nQuestion: {query}\n\nAnswer:"
+def build_user_prompt(query: str, hits: list[dict], answer_words: int | None = None) -> str:
+    length = f"\n\nLength: about {answer_words} words in total." if answer_words else ""
+    return f"Passages:\n{format_context(hits)}\n\nQuestion: {query}{length}\n\nAnswer:"
 
 
 def generate_answer(query: str, hits: list[dict], model: str = CHAT_MODEL) -> str:
@@ -433,9 +435,11 @@ def condense_retrieval_query(history: list[dict], query: str, max_turns: int = C
     return f"{query} {context}".strip() if context else query
 
 
-def build_chat_messages(history: list[dict], query: str, hits: list[dict]) -> list[dict]:
+def build_chat_messages(
+    history: list[dict], query: str, hits: list[dict], answer_words: int | None = None
+) -> list[dict]:
     """System prompt + prior raw turns + the current question grounded in freshly retrieved passages."""
-    user_prompt = build_user_prompt(query, hits)
+    user_prompt = build_user_prompt(query, hits, answer_words)
     return [
         {"role": "system", "content": GROUNDED_ANSWER_SYSTEM_PROMPT},
         *history[-2 * CHAT_HISTORY_TURNS :],
@@ -443,17 +447,19 @@ def build_chat_messages(history: list[dict], query: str, hits: list[dict]) -> li
     ]
 
 
-def generate_chat_answer_stream(history: list[dict], query: str, hits: list[dict], model: str = CHAT_MODEL):
+def generate_chat_answer_stream(
+    history: list[dict], query: str, hits: list[dict], model: str = CHAT_MODEL, answer_words: int | None = None
+):
     """Multi-turn variant of generate_answer(): yields the answer text incrementally as it streams in.
 
     Em and en dashes are rewritten on the way out (see dashes.py), so no consumer of the
     stream (CLI, web chat) can show one."""
-    yield from strip_dashes_stream(_stream_chat_answer(history, query, hits, model))
+    yield from strip_dashes_stream(_stream_chat_answer(history, query, hits, model, answer_words))
 
 
-def _stream_chat_answer(history: list[dict], query: str, hits: list[dict], model: str):
+def _stream_chat_answer(history: list[dict], query: str, hits: list[dict], model: str, answer_words: int | None = None):
     """The provider's raw token stream, unfiltered."""
-    messages = build_chat_messages(history, query, hits)
+    messages = build_chat_messages(history, query, hits, answer_words)
 
     if CHAT_PROVIDER == "gemini":
         from google.genai import types

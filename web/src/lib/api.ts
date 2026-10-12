@@ -36,6 +36,8 @@ export async function fetchHealth(signal?: AbortSignal): Promise<Health> {
 
 export interface ChatOptions {
   commentatorCount: number;
+  /** Target answer length in words (50 to 200). */
+  answerWords: number;
 }
 
 interface StreamHandlers {
@@ -59,7 +61,7 @@ export async function streamChat(
   const response = await fetch("/api/chat/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages, commentator_count: options.commentatorCount }),
+    body: JSON.stringify({ messages, commentator_count: options.commentatorCount, answer_words: options.answerWords }),
     signal,
   });
 
