@@ -37,6 +37,7 @@ chroma/
 
 # ---- Eval run artifacts (keep the golden set, ignore run outputs) ----
 eval/runs/
+eval/tau/runs/
 
 # ---- OS / editor ----
 .DS_Store

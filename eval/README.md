@@ -89,6 +89,9 @@ harness the entire time the app was broken. A metric that can't see the failure 
 won't warn you about it. Worth adding a multi-turn golden format
 (`{turns: [...], expected_verse_ids}`) before trusting these numbers as end-to-end.
 
+**Now covered by `eval/tau/`**: a τ-bench-style conversation benchmark (simulated
+users, grounded-citation grading, pass^k). See `eval/tau/README.md`.
+
 ## The deliverable
 A `results.csv` with measured deltas, e.g.
 `recall@5 0.71 → 0.89 overall, 0.20 → 0.95 on verse-ref, after BM25 + RRF hybrid.`

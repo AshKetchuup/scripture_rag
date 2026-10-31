@@ -79,6 +79,8 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
 - `docs/PLAN.md` — **start here**: ordering for the reranker / graph / de-slop tracks
 - `docs/RERANKER.md` · `docs/GRAPH_RETRIEVAL.md` · `docs/CLEANUP.md` — the three specs
 - `docs/RESOURCES.md` — curated reading list per track
+- `eval/tau/` — multi-turn conversation benchmark after Sierra's τ-bench: simulated users,
+  grounded-citation grading, pass^k reliability (`eval/tau/README.md`). Needs `GEMINI_API_KEY`.
 
 ## Environment gotchas (IMPORTANT)
 - **This FundApps devcontainer FIREWALLS HuggingFace + all LLM APIs** (Gemini/OpenAI).
@@ -93,8 +95,8 @@ fine-tune fixes absent context. Reranker first, then embedding fine-tune.
 Owner writes the **brains by hand**: chunking design, retrieval logic, prompt, and
 the eval metrics (recall@k, MRR). **Delegate the plumbing**: scaffolding, API/UI
 boilerplate, ingestion glue, data munging. Do NOT write the metric functions for them
-— that covers the Week-2 metrics AND the Week-3 hybrid diagnostics (`first_hit_rank`,
-`leg_attribution`, `filter_outcome`). Nor the ranking logic: `rerank_hits` /
+— that covers the Week-2 metrics, the Week-3 hybrid diagnostics (`first_hit_rank`,
+`leg_attribution`, `filter_outcome`), and `pass_hat_k` in `eval/tau/reliability.py`. Nor the ranking logic: `rerank_hits` /
 `rerank_input_text` in `src/rerank.py`, everything in `src/graph_retrieval.py`, and the
 concept lexicon (an LLM may *propose* surface forms; the owner curates them). Leave
 specced docstring stubs raising `NotImplementedError` and guide instead.
