@@ -1,0 +1,21 @@
+# Benchmark environment: Python 3.12 (tau2 needs >=3.12,<3.14).
+#   uv venv --python 3.12 .venv-bench
+#   uv pip install --python .venv-bench/bin/python -r bench/requirements.txt
+#
+# tau2-bench is pinned to the exact commit the scaffold was written and tested against.
+# Bumping it can change the user simulator and the orchestrator, so results from two
+# different pins are not comparable.
+tau2 @ git+https://github.com/sierra-research/tau2-bench@6fe66e9b10bec6c582841e1961bf835287a6ac28
+
+# Jnana's own stack (same as the app; see ../requirements.txt)
+chromadb>=0.5.5
+rank-bm25>=0.2.2
+numpy
+python-dotenv>=1.0.1
+tenacity>=9.0.0
+google-genai>=0.7.0
+openai>=1.51.0
+networkx>=3.3
+fastembed>=0.4.0
+
+pytest>=8

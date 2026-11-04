@@ -40,6 +40,16 @@ sources below the answer (on) and citations in the text (off). Still plan: setti
 desktop sources rail, landing composer, graph slot. The system-prompt edits in it are
 the owner's call and have NOT been made.
 
+**Jnana bench (`bench/`, tau-bench-style evaluation) → `docs/JNANA_BENCH.md`.** A `jnana`
+domain in tau2-bench's plug-in format (policy, `search_passages` + `get_verse`, 59 tasks: the 40 golden
+questions + 19 failure-mode scripts), the product's own pipeline as the agent, `llm_agent` as the generic
+baseline, and a report that emits pass^k per category plus transcripts of failed runs. Scaffolding and 45
+offline tests are done. **Owner writes, still stubs raising `NotImplementedError`:** the graders in
+`bench/jnana_bench/graders.py` and `pass_hat_k` in `bench/jnana_bench/metrics.py`; unwritten cells stay blank.
+No real model has run it yet; that needs `GEMINI_API_KEY` and `huggingface.co` allowed in a new cloud
+session (steps in the doc). It is "tau-bench-style", never an official tau-bench score. 12 verse labels in
+`expectations.json` are `provisional` until the owner checks them.
+
 **Speed / quality / deploy / LLMOps plan → `docs/ROADMAP.md`** (measured baseline,
 phased). Headline: this laptop has **no GPU**, so CPU generation is a dead end;
 retrieval is 0.24s and generation is ~99% of latency. Do NOT fine-tune the LLM — at

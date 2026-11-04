@@ -42,3 +42,8 @@ eval/runs/
 .DS_Store
 .idea/
 .vscode/
+
+# ---- Benchmark (bench/) ----
+.venv-bench/
+bench/results/
+bench/tau2_data/
