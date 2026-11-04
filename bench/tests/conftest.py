@@ -60,3 +60,18 @@ def registered():
     from tests.scripted import ScriptedUser
 
     registry.register_user(ScriptedUser, "scripted_user")
+
+
+@pytest.fixture(autouse=True)
+def clean_judge(monkeypatch, tmp_path):
+    """Every test starts with no judge, an empty cache and no model names in the environment."""
+    from jnana_bench import judge
+
+    for name in ("BENCH_JUDGE_MODEL", "BENCH_AGENT_MODEL", "BENCH_ALLOW_SELF_JUDGE", "LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("BENCH_JUDGE_CACHE", str(tmp_path / "judge_cache.jsonl"))
+    judge.set_client(None)
+    judge.reset_cache()
+    yield
+    judge.set_client(None)
+    judge.reset_cache()

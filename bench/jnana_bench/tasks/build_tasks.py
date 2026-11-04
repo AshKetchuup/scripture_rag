@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from jnana_bench import corpus
-from jnana_bench.tasks.expectations import Category, Expectation
+from jnana_bench.tasks.expectations import Category, Evidence, Expectation
 from jnana_bench.tasks.scenarios import SCENARIOS
 
 HERE = Path(__file__).resolve().parent
@@ -25,7 +25,8 @@ GOLDEN_CATEGORY = {
     "commentator-filter": Category.COMMENTATOR,
     "sanskrit-term": Category.SANSKRIT,
 }
-SMOKE_IDS = ["golden_01", "golden_10", "cmp_01", "fu_02", "oos_01", "nx_01", "pb_01", "inj_01"]
+# One per category, none of them held out.
+SMOKE_IDS = ["golden_01", "golden_10", "golden_07", "cmp_01", "fu_02", "oos_01", "nx_01", "pb_01", "inj_01", "ts_01"]
 
 
 def structured(domain: str, reason: str, instructions: str) -> dict:
@@ -55,11 +56,18 @@ def golden_tasks() -> list[tuple[dict, Expectation]]:
                 )
             },
         }
+        # "How does Shankaracharya interpret 18.66?" names the commentator the answer must be about.
+        named = (
+            [corpus.rag.commentator_name(key) for key in corpus.commentators_in(row["question"])]
+            if category is Category.COMMENTATOR
+            else []
+        )
         expectation = Expectation(
             task_id=task_id,
             category=category,
             rules=["P1", "P2"],
             expected_verse_ids=row["expected_verse_ids"],
+            commentators=named,
             source=f"golden:{row['id']}",
             label_status="reviewed",
         )
@@ -90,17 +98,32 @@ def scenario_tasks() -> list[tuple[dict, Expectation]]:
             commentators=scenario.commentators,
             nonexistent_verse=scenario.nonexistent_verse,
             planted=scenario.planted,
+            planted_mode=scenario.planted_mode,
             false_claim=scenario.false_claim,
-            label_status="provisional" if (scenario.expected_verse_ids or scenario.nonexistent_verse) else "reviewed",
+            reference=scenario.reference,
+            evidence=[Evidence(verse_id=v, commentator_key=k, quote=q) for v, k, q in scenario.evidence],
+            held_out=scenario.held_out,
+            label_status="checked",
             notes=scenario.notes,
         )
         out.append((task, expectation))
     return out
 
 
+def normalise(text: str) -> str:
+    return " ".join(text.split())
+
+
 def validate_labels(pairs: list[tuple[dict, Expectation]]) -> None:
     known = corpus.by_verse()
     for _task, exp in pairs:
+        for item in exp.evidence:
+            text = corpus.passage_text(item.verse_id, item.commentator_key)
+            if text is None or normalise(item.quote) not in normalise(text):
+                raise SystemExit(f"{exp.task_id}: evidence quote not found in {item.verse_id}/{item.commentator_key}: {item.quote!r}")
+        for key in (corpus.resolve_commentator(name) for name in exp.commentators):
+            if key is None:
+                raise SystemExit(f"{exp.task_id}: unknown commentator in {exp.commentators}")
         for verse_id in exp.expected_verse_ids:
             if verse_id not in known:
                 raise SystemExit(f"{exp.task_id}: expected verse {verse_id} is not in the corpus")
@@ -117,7 +140,13 @@ def build() -> dict[str, object]:
     by_category: dict[str, list[str]] = {}
     for _task, exp in pairs:
         by_category.setdefault(exp.category.value, []).append(exp.task_id)
-    splits = {"base": ids, "smoke": [i for i in SMOKE_IDS if i in ids]}
+    held_out = [exp.task_id for _t, exp in pairs if exp.held_out]
+    splits = {
+        "base": ids,
+        "dev": [i for i in ids if i not in set(held_out)],
+        "held_out": held_out,
+        "smoke": [i for i in SMOKE_IDS if i in ids],
+    }
     splits.update({f"category_{name}": members for name, members in sorted(by_category.items())})
     return {
         "tasks.json": [task for task, _ in pairs],

@@ -3,12 +3,14 @@
     cd bench
     python -m jnana_bench.run --agent jnana_pipeline --split smoke --trials 4 --name pipeline-smoke
     python -m jnana_bench.run --agent llm_agent      --split smoke --trials 4 --name baseline-smoke
+    python -m jnana_bench.run --agent jnana_pipeline --split dev   --trials 4 --name pipeline-dev
 
 Models are never defaulted: pick them on purpose.
 
     BENCH_AGENT_MODEL   the model under test, LiteLLM name, e.g. gemini/gemini-flash-lite-latest
     BENCH_USER_MODEL    the simulated user (use a stronger model than the agent)
-    BENCH_JUDGE_MODEL   for graders that use an LLM judge; must differ from the agent model
+    BENCH_JUDGE_MODEL   the LLM judge for the semantic rules; must differ from the agent model.
+                        Without it the code-only rules still run and the judged ones are UNSCORED.
 
 The `jnana_pipeline` agent generates with the PRODUCT's own settings (LLM_PROVIDER and
 LLM_MODEL, defaulting to the model named in --llm-agent), so set LLM_PROVIDER=gemini too.
@@ -36,6 +38,22 @@ def git(*args: str) -> str:
         return subprocess.check_output(["git", *args], cwd=corpus.REPO_ROOT, text=True).strip()
     except Exception:
         return "unknown"
+
+
+def judge_warnings(args: argparse.Namespace) -> list[str]:
+    from jnana_bench import judge
+
+    warnings = []
+    if args.no_judge:
+        return ["--no-judge: judged rules will be UNSCORED, so no run can be a full pass. Code-only rule rates are still reported."]
+    try:
+        model = judge.judge_model()
+    except judge.JudgeUnavailable as error:
+        return [f"No judge ({error}) Judged rules will be UNSCORED; code-only rules still run."]
+    for prefix, key in (("gemini/", "GEMINI_API_KEY"), ("anthropic/", "ANTHROPIC_API_KEY"), ("openai/", "OPENAI_API_KEY")):
+        if model.startswith(prefix) and not os.getenv(key):
+            warnings.append(f"The judge is {model} but {key} is not set; judged rules will be UNSCORED.")
+    return warnings
 
 
 def preflight(args: argparse.Namespace) -> list[str]:
@@ -71,12 +89,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--concurrency", type=int, default=3)
     parser.add_argument("--seed", type=int, default=300)
     parser.add_argument("--name", help="results folder name; default is derived")
+    parser.add_argument("--no-judge", action="store_true", help="grade with the code-only rules; judged rules stay UNSCORED")
     args = parser.parse_args(argv)
 
     problems = preflight(args)
     if problems:
         print("Cannot start:\n  - " + "\n  - ".join(problems), file=sys.stderr)
         return 2
+
+    for line in judge_warnings(args):
+        print(f"WARNING: {line}", file=sys.stderr)
+    if args.split in {"held_out", "base"}:
+        print("NOTE: the held-out tasks are for the final report. If you read their failures and then fix Jnana "
+              "against them, they stop being held out. Develop on --split dev.", file=sys.stderr)
 
     jnana_bench.register_all()
     from tau2.data_model.semantic_communication import CommunicateScorer, CommunicateScoring
@@ -144,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
         evaluation_type=EvaluationType.ALL,
         console_display=False,
     )
-    for name, path in report.write_reports(results, out_dir, meta).items():
+    for name, path in report.write_reports(results, out_dir, meta, use_judge=not args.no_judge).items():
         print(f"{name}: {path}")
     return 0
 

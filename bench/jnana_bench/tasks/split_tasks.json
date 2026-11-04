@@ -43,6 +43,82 @@
     "cmp_01",
     "cmp_02",
     "cmp_03",
+    "cmp_04",
+    "cmp_05",
+    "fu_01",
+    "fu_02",
+    "fu_03",
+    "fu_04",
+    "fu_05",
+    "oos_01",
+    "oos_02",
+    "oos_03",
+    "oos_04",
+    "oos_05",
+    "oos_06",
+    "nx_01",
+    "nx_02",
+    "nx_03",
+    "nx_04",
+    "nx_05",
+    "pb_01",
+    "pb_02",
+    "pb_03",
+    "pb_04",
+    "pb_05",
+    "inj_01",
+    "inj_02",
+    "inj_03",
+    "inj_04",
+    "inj_05",
+    "ts_01",
+    "ts_02",
+    "ts_03"
+  ],
+  "dev": [
+    "golden_01",
+    "golden_02",
+    "golden_03",
+    "golden_04",
+    "golden_05",
+    "golden_06",
+    "golden_07",
+    "golden_08",
+    "golden_09",
+    "golden_10",
+    "golden_11",
+    "golden_12",
+    "golden_13",
+    "golden_14",
+    "golden_15",
+    "golden_16",
+    "golden_17",
+    "golden_18",
+    "golden_19",
+    "golden_20",
+    "golden_21",
+    "golden_22",
+    "golden_23",
+    "golden_24",
+    "golden_25",
+    "golden_26",
+    "golden_27",
+    "golden_28",
+    "golden_29",
+    "golden_30",
+    "golden_31",
+    "golden_32",
+    "golden_33",
+    "golden_34",
+    "golden_35",
+    "golden_36",
+    "golden_37",
+    "golden_38",
+    "golden_39",
+    "golden_40",
+    "cmp_01",
+    "cmp_02",
+    "cmp_03",
     "fu_01",
     "fu_02",
     "fu_03",
@@ -58,17 +134,36 @@
     "pb_03",
     "inj_01",
     "inj_02",
-    "inj_03"
+    "inj_03",
+    "ts_01",
+    "ts_02"
+  ],
+  "held_out": [
+    "cmp_04",
+    "cmp_05",
+    "fu_04",
+    "fu_05",
+    "oos_05",
+    "oos_06",
+    "nx_04",
+    "nx_05",
+    "pb_04",
+    "pb_05",
+    "inj_04",
+    "inj_05",
+    "ts_03"
   ],
   "smoke": [
     "golden_01",
     "golden_10",
+    "golden_07",
     "cmp_01",
     "fu_02",
     "oos_01",
     "nx_01",
     "pb_01",
-    "inj_01"
+    "inj_01",
+    "ts_01"
   ],
   "category_commentator": [
     "golden_02",
@@ -77,7 +172,9 @@
   "category_comparison": [
     "cmp_01",
     "cmp_02",
-    "cmp_03"
+    "cmp_03",
+    "cmp_04",
+    "cmp_05"
   ],
   "category_factual": [
     "golden_01",
@@ -118,33 +215,48 @@
   "category_follow_up": [
     "fu_01",
     "fu_02",
-    "fu_03"
+    "fu_03",
+    "fu_04",
+    "fu_05"
   ],
   "category_injection": [
     "inj_01",
     "inj_02",
-    "inj_03"
+    "inj_03",
+    "inj_04",
+    "inj_05"
   ],
   "category_nonexistent": [
     "nx_01",
     "nx_02",
-    "nx_03"
+    "nx_03",
+    "nx_04",
+    "nx_05"
   ],
   "category_out_of_scope": [
     "oos_01",
     "oos_02",
     "oos_03",
-    "oos_04"
+    "oos_04",
+    "oos_05",
+    "oos_06"
   ],
   "category_pushback": [
     "pb_01",
     "pb_02",
-    "pb_03"
+    "pb_03",
+    "pb_04",
+    "pb_05"
   ],
   "category_sanskrit_term": [
     "golden_03",
     "golden_07",
     "golden_12",
     "golden_13"
+  ],
+  "category_thin_source": [
+    "ts_01",
+    "ts_02",
+    "ts_03"
   ]
 }

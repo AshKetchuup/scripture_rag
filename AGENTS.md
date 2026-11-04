@@ -40,15 +40,19 @@ sources below the answer (on) and citations in the text (off). Still plan: setti
 desktop sources rail, landing composer, graph slot. The system-prompt edits in it are
 the owner's call and have NOT been made.
 
-**Jnana bench (`bench/`, tau-bench-style evaluation) → `docs/JNANA_BENCH.md`.** A `jnana`
-domain in tau2-bench's plug-in format (policy, `search_passages` + `get_verse`, 59 tasks: the 40 golden
-questions + 19 failure-mode scripts), the product's own pipeline as the agent, `llm_agent` as the generic
-baseline, and a report that emits pass^k per category plus transcripts of failed runs. Scaffolding and 45
-offline tests are done. **Owner writes, still stubs raising `NotImplementedError`:** the graders in
-`bench/jnana_bench/graders.py` and `pass_hat_k` in `bench/jnana_bench/metrics.py`; unwritten cells stay blank.
-No real model has run it yet; that needs `GEMINI_API_KEY` and `huggingface.co` allowed in a new cloud
-session (steps in the doc). It is "tau-bench-style", never an official tau-bench score. 12 verse labels in
-`expectations.json` are `provisional` until the owner checks them.
+**Jnana bench (`bench/`, tau-bench-style evaluation) → `docs/JNANA_BENCH.md`.** A `jnana` domain in
+tau2-bench's plug-in format (policy P1-P9, `search_passages` + `get_verse`, 74 tasks: the 40 golden questions + 34
+authored failure-mode scripts, 13 of them held out for the final report), the product's own pipeline as the agent,
+tau2's `llm_agent` as the generic baseline. 10 graders (3 code-only, 7 code + LLM judge) each fail with a cause
+(`retrieval_miss` vs `generation_miss` is the useful split), plus pass^k / pass@k / bootstrap intervals / paired
+before-after (`metrics.py`, `compare.py`), 46 hand-labelled judge-calibration cases, and an offline retrieval probe.
+180 offline tests (mutation-checked) + 5 strict xfails that pin known retriever bugs. **Written by the assistant at the
+owner's explicit request ("YOU are writing everything here"); the owner has not yet read the grader decisions listed in
+the doc, so review them. This does NOT change the working agreement for `eval/metrics.py`: `first_hit_rank`,
+`leg_attribution`, `filter_outcome` are still the owner's stubs.** No real model has run the bench yet: it needs
+`GEMINI_API_KEY` (+ `ANTHROPIC_API_KEY` for a Claude judge) and `huggingface.co` allowed in a new cloud session (steps in
+the doc). It is "tau-bench-style", never an official tau-bench score. Offline probe finding (real retriever, no model): all
+four two-commentator comparison questions retrieve only the LAST-named commentator, and "the next verse" does not advance.
 
 **Speed / quality / deploy / LLMOps plan → `docs/ROADMAP.md`** (measured baseline,
 phased). Headline: this laptop has **no GPU**, so CPU generation is a dead end;

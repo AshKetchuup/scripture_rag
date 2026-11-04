@@ -9,6 +9,7 @@ documents by verse for exact lookups.
 
 from __future__ import annotations
 
+import re
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -39,6 +40,46 @@ def by_verse() -> dict[str, dict[str, rag.Document]]:
 
 def verse_exists(chapter: int, verse: int) -> bool:
     return f"BG{chapter}.{verse}" in by_verse()
+
+
+def passage_text(verse_id: str, commentator_key: str) -> str | None:
+    """The stored chunk text for one (verse, commentator), or None if there is no such chunk."""
+    document = by_verse().get(verse_id, {}).get(commentator_key)
+    return document.text if document else None
+
+
+# ---- commentator names ---------------------------------------------------------------------
+# Reuses the retriever's own alias table, so "Ramanuja", "Sri Shankaracharya" and "Swami Sivananda"
+# resolve the way the product resolves them.
+_ALIASES = retrieval.COMMENTATOR_ALIASES
+_BY_LENGTH = sorted(_ALIASES.items(), key=lambda item: len(item[0]), reverse=True)  # longest alias first
+_ALIAS_RES = [(re.compile(rf"\b{re.escape(alias)}\w*"), key) for alias, key in _BY_LENGTH]
+
+
+def resolve_commentator(name: str) -> str | None:
+    """'Shankara' / 'Sri Shankaracharya' / 'Prabhupada' -> storage key ('sankar', 'prabhu'), else None."""
+    lowered = name.strip().lower()
+    if lowered in _ALIASES:
+        return _ALIASES[lowered]
+    for pattern, key in _ALIAS_RES:
+        if pattern.search(lowered):
+            return key
+    return None
+
+
+def commentators_in(text: str) -> list[str]:
+    """Storage keys of the commentators mentioned in free text, in order of first mention."""
+    lowered = text.lower()
+    found: list[tuple[int, str]] = []
+    for pattern, key in _ALIAS_RES:
+        match = pattern.search(lowered)
+        if match:
+            found.append((match.start(), key))
+    ordered: list[str] = []
+    for _position, key in sorted(found):
+        if key not in ordered:
+            ordered.append(key)
+    return ordered
 
 
 @lru_cache(maxsize=1)

@@ -121,4 +121,8 @@ def test_batch_runner_saves_results_that_the_report_can_reload(stub_generator, t
     assert report.main([str(tmp_path / "results.json")]) == 0
     assert len(reloaded.simulations) == 4
     summary = (tmp_path / "summary.csv").read_text().splitlines()
-    assert summary[0].endswith("pass^1,pass^2") and summary[1].startswith("ALL,2,4,0,4,0,")
+    assert summary[0].endswith("pass^1,pass^2")
+    # Both tasks got the same scripted question (about Ramanuja on 2.47). golden_10 is that question, so its code
+    # checks pass but it still needs a judge for faithfulness: unscored. golden_02 asked about 18.66 and was
+    # answered about 2.47: scored, and failed. No judge is configured here, so nothing can be a full pass.
+    assert summary[1].startswith("ALL,2,4,2,0,0,2,0.0000,")
