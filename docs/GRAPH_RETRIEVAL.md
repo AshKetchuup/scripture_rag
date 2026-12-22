@@ -516,3 +516,18 @@ about why.
 
 Per `AGENTS.md`, the retrieval logic here is yours to write. The stubs in
 `src/graph_retrieval.py` already have the right signatures; this document is the spec.
+
+---
+
+# Status: graph build (plumbing) — implemented
+
+`src/build_graph.py` builds the structural + citation graph from the raw corpus with no
+index, model or keys: `python src/build_graph.py [--samples N]` writes
+`data/processed/graph.graphml` (git-ignored, 1.4 MB) and prints stats. Node ids reuse the
+index ids (`BG2.47`, `BG2.47::raman`). Edge types and starting weights: `CITES` 1.0
+(explicit "Bg./Gita N.M"), `CITES_BARE` 0.5 (unprefixed ref, other-work abbreviations and
+Upanishad/Purana names filtered), `SEE_ALSO` 0.3 (navigation notes), `COMMENTS_ON`/`BY`
+0.6, `IN_CHAPTER` 0.2. Range headings and refs in the first 40 characters are ignored.
+First build: 30 CITES, 349 CITES_BARE, 313 SEE_ALSO. Hand-check `--samples 50` before
+trusting the weights. Traversal, scoring, the concept lexicon and `MENTIONS`/`CO_OCCURS`
+edges are still yours (`src/graph_retrieval.py` is untouched).
