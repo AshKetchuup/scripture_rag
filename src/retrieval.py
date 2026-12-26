@@ -392,18 +392,22 @@ def sparse_candidates(query: str, documents: list[rag.Document], index: BM25Okap
     return ranked_ids
 
 
-def reciprocal_rank_fusion(ranked_id_lists: list[list[str]], k: int = RRF_K) -> list[tuple[str, float]]:
-    """RRF: score(d) = sum over legs of 1/(k + rank_leg(d)), ranks 1-based.
+def reciprocal_rank_fusion(
+    ranked_id_lists: list[list[str]], k: int = RRF_K, weights: list[float] | None = None
+) -> list[tuple[str, float]]:
+    """RRF: score(d) = sum over legs of weight_leg/(k + rank_leg(d)), ranks 1-based.
 
     Rank-based, so it needs no score normalization between a cosine distance and
     an unbounded BM25 score. Iterates the UNION of ids once — a doc present in
-    both legs must be counted once per leg, not once per appearance.
+    both legs must be counted once per leg, not once per appearance. Legs weigh the same
+    unless `weights` says otherwise (the graph leg is tunable, see graph_retrieval.py).
     """
+    weights = weights or [1.0] * len(ranked_id_lists)
     ranks_by_leg = [{doc_id: rank for rank, doc_id in enumerate(ids, start=1)} for ids in ranked_id_lists]
     fused: dict[str, float] = {}
-    for ranks in ranks_by_leg:
+    for ranks, weight in zip(ranks_by_leg, weights):
         for doc_id, rank in ranks.items():
-            fused[doc_id] = fused.get(doc_id, 0.0) + 1.0 / (k + rank)
+            fused[doc_id] = fused.get(doc_id, 0.0) + weight / (k + rank)
     return sorted(fused.items(), key=lambda item: item[1], reverse=True)
 
 
@@ -413,6 +417,7 @@ def retrieve_hybrid(
     top_k: int = rag.RETRIEVAL_TOP_K,
     question: str | None = None,
     context: str | None = None,
+    use_graph: bool = False,
 ) -> list[dict]:
     """Dense (bge/Chroma) + sparse (BM25) retrieval fused with RRF, under parsed filters.
 
@@ -430,6 +435,10 @@ def retrieve_hybrid(
     separate from `query` on purpose: parse_query_filters takes the last mention in
     a string, and `query` ends with the assistant's prose, so any verse the model
     named in passing hijacked the filter. Pass prior USER turns instead.
+
+    `use_graph` adds the graph as a third leg (graph_retrieval.graph_candidates). Its
+    hits carry found_by="graph" when no other leg had them, and "via": the topic or
+    the cross-reference that led there.
     """
     filters = resolve_filters(
         question if question is not None else query,
@@ -444,20 +453,32 @@ def retrieve_hybrid(
 
     documents_by_id = {document.doc_id: document for document in documents}
     dense_set, sparse_set = set(dense_ids), set(sparse_ids)
+    legs, weights, via = [dense_ids, sparse_ids], [1.0, 1.0], {}
+    if use_graph:
+        import graph_retrieval  # lazy: it imports this module
+
+        seeds = [doc_id for doc_id, _ in reciprocal_rank_fusion(legs)]
+        graph_ids, via = graph_retrieval.graph_candidates(
+            graph_retrieval.get_graph(collection), question or query, filters, seeds, documents_by_id, pool
+        )
+        legs.append(graph_ids)
+        weights.append(graph_retrieval.GRAPH_LEG_WEIGHT)
     hits = []
-    for doc_id, rrf_score in reciprocal_rank_fusion([dense_ids, sparse_ids]):
+    for doc_id, rrf_score in reciprocal_rank_fusion(legs, weights=weights):
         document = documents_by_id.get(doc_id)
         if document is None:  # collection changed under us mid-query
             continue
         in_dense, in_sparse = doc_id in dense_set, doc_id in sparse_set
+        found_by = "both" if in_dense and in_sparse else "dense" if in_dense else "bm25" if in_sparse else "graph"
         hits.append(
             {
                 "text": document.text,
                 "meta": document.metadata,
                 "distance": dense_distances.get(doc_id, float("nan")),
                 "rrf_score": rrf_score,
-                "found_by": "both" if in_dense and in_sparse else ("dense" if in_dense else "bm25"),
+                "found_by": found_by,
                 "filters": filters,
+                "via": via.get(doc_id),
             }
         )
         if len(hits) >= max(top_k, rerank.RERANK_POOL if RERANK_ENABLED else top_k):
@@ -481,5 +502,5 @@ def retrieve(
     if method == "graph":
         from graph_retrieval import retrieve_graph
 
-        return retrieve_graph(collection, query, top_k)
+        return retrieve_graph(collection, query, top_k, question=question, context=context)
     return retrieve_hybrid(collection, query, top_k, question=question, context=context)

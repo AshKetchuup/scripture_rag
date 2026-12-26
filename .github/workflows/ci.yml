@@ -63,6 +63,22 @@ jobs:
       - name: Eval gate
         run: python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
 
+      # The app serves hybrid + graph, so that is gated too, after the plain hybrid row
+      # that shows what the graph adds.
+      - name: Graph tests
+        run: pip install pytest && pytest -q tests/test_build_graph.py tests/test_graph_retrieval.py
+
+      - name: Run graph retrieval eval
+        env:
+          MODEL_CACHE_DIR: .cache/models
+        run: |
+          for w in 0.25 0.5 1.0 1.5 2.0; do
+            GRAPH_LEG_WEIGHT=$w python eval/run.py --method graph --k 5 --label "weight $w"
+          done
+
+      - name: Graph eval gate
+        run: python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
+
       - name: Upload eval detail
         if: always()
         uses: actions/upload-artifact@v4
