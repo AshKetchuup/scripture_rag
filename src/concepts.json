@@ -99,7 +99,7 @@
       "label": "Fruits of action",
       "group": "action",
       "gloss": "The results of work, and the wish to own them.",
-      "forms": ["phala", "karma phala", "fruit", "fruits", "result", "results", "reward", "rewards", "fruitive"],
+      "forms": ["phala", "karma phala", "fruit", "fruits", "result", "results", "reward", "rewards", "fruitive", "fruits of action*", "fruit of action*", "fruits of his action*", "fruits of one s action*", "fruits of your action*", "results of action*", "result of action*", "fruits of work*", "fruit of work*", "results of work*"],
       "stems": ["phala", "karmaphala"],
       "ask": ["outcome", "outcomes", "success", "failure", "winning", "losing", "money"]
     },
@@ -109,8 +109,8 @@
       "label": "Desireless action",
       "group": "action",
       "gloss": "Acting without craving for what the act will bring.",
-      "forms": ["niskama karma", "nishkama karma", "niskama", "nishkama", "desireless action", "without desire for the fruit*", "without attachment to the fruit*", "without attachment to the result*", "without desire for the result*", "disinterested*", "selfless action", "selfless work", "unattached"],
-      "stems": ["nirasi", "asakt", "nistraigun", "anasrit"],
+      "forms": ["niskama karma", "nishkama karma", "niskama", "nishkama", "desireless action", "without desire for the fruit*", "without attachment to the fruit*", "without attachment to the result*", "without desire for the result*", "disinterested*", "selfless action", "selfless work", "unattached", "fruits of action*", "fruit of action*", "fruits of his action*", "fruits of one s action*", "fruits of your action*", "results of action*", "result of action*", "fruits of work*", "fruit of work*", "results of work*"],
+      "stems": ["karmaphal", "nirasi", "asakt", "nistraigun", "anasrit"],
       "ask": ["selfless", "selflessly"]
     },
     {

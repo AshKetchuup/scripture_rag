@@ -72,9 +72,15 @@ jobs:
         env:
           MODEL_CACHE_DIR: .cache/models
         run: |
-          for w in 0.25 0.5 1.0 1.5 2.0; do
-            GRAPH_LEG_WEIGHT=$w python eval/run.py --method graph --k 5 --label "weight $w"
-          done
+          python eval/run.py --method graph --k 5 --label "ci graph ${{ github.sha }}"
+
+      - name: Temporary, everyday words removed from the lexicon
+        env:
+          MODEL_CACHE_DIR: .cache/models
+        run: |
+          python -c "import json; p='src/concepts.json'; d=json.load(open(p)); [c.update(ask=[]) for c in d['concepts']]; json.dump(d, open(p,'w'))"
+          for w in 1.0 2.0; do GRAPH_LEG_WEIGHT=$w python eval/run.py --method graph --k 5; done
+          git checkout src/concepts.json
 
       - name: Graph eval gate
         run: python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
