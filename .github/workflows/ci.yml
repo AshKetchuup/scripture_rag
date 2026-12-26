@@ -68,19 +68,14 @@ jobs:
       - name: Graph tests
         run: pip install pytest && pytest -q tests/test_build_graph.py tests/test_graph_retrieval.py
 
+      # The page draws a committed export; fail if the lexicon or the builder moved on.
+      - name: Graph export is up to date
+        run: python scripts/export_graph.py --check
+
       - name: Run graph retrieval eval
         env:
           MODEL_CACHE_DIR: .cache/models
-        run: |
-          python eval/run.py --method graph --k 5 --label "ci graph ${{ github.sha }}"
-
-      - name: Temporary, everyday words removed from the lexicon
-        env:
-          MODEL_CACHE_DIR: .cache/models
-        run: |
-          python -c "import json; p='src/concepts.json'; d=json.load(open(p)); [c.update(ask=[]) for c in d['concepts']]; json.dump(d, open(p,'w'))"
-          for w in 1.0 2.0; do GRAPH_LEG_WEIGHT=$w python eval/run.py --method graph --k 5; done
-          git checkout src/concepts.json
+        run: python eval/run.py --method graph --k 5 --label "ci graph ${{ github.sha }}"
 
       - name: Graph eval gate
         run: python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
@@ -112,4 +107,5 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build

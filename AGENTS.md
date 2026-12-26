@@ -26,7 +26,7 @@ path (`docs/CLEANUP.md`); (1) implement the Week-3 diagnostic stubs in `eval/met
 their `results.csv` columns are blank until then; (2) **cross-encoder reranker**
 (`docs/RERANKER.md`, stubs in `src/rerank.py`); (3–6) multi-value commentator filter,
 concept lexicon, new golden categories, then graph retrieval (`docs/GRAPH_RETRIEVAL.md`,
-`src/graph_retrieval.py` is all stubs); (7) ablation table + the comment pass.
+built ahead of the golden categories); (7) ablation table + the comment pass.
 
 **Cross-encoder reranking (Track A) lecture + plan → `docs/RERANKER.md`.** Scheduled
 before the graph: it needs no training and no re-index, and it is the precision filter
@@ -34,7 +34,13 @@ that makes a third (graph) retrieval leg safe to add. Corpus-specific gotcha: a
 cross-encoder truncates at 512 tokens and 11.6% of chunks are longer (max 35,403 chars),
 so the string it scores must differ from the string the LLM reads.
 
-**Graph retrieval (Week 4) lecture + plan → `docs/GRAPH_RETRIEVAL.md`.** Measured
+**Graph retrieval BUILT (2026-12-26), awaiting owner review → last section of
+`docs/GRAPH_RETRIEVAL.md`.** The owner asked Claude to write all of it, lexicon draft included,
+as a one-off exception to the working agreement below. The chat serves hybrid + graph:
+recall@5 0.442 → 0.515, MRR 0.440 → 0.513. `GRAPH_RETRIEVAL=0` turns it off. After editing
+`src/concepts.json` run `python scripts/export_graph.py`, or CI fails.
+
+**Graph retrieval lecture + original plan → `docs/GRAPH_RETRIEVAL.md`.** Measured
 finding: comparison questions fail because `parse_query_filters` returns a SINGLE
 `commentator` and `$eq`-filters the other side out of the pool ("Shankara vs Ramanuja on
 2.47" → 1 hit, raman only). A graph will NOT fix that. Sanskrit misses are mostly

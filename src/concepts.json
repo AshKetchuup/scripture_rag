@@ -116,7 +116,7 @@
     {
       "id": "duty",
       "sanskrit": "Svadharma",
-      "label": "One's own duty",
+      "label": "Own duty",
       "group": "action",
       "gloss": "The work that belongs to one's own nature and place.",
       "forms": ["svadharma", "sva dharma", "swadharma", "own duty", "one s duty", "prescribed duty", "prescribed duties", "duty", "duties", "obligatory", "occupational"],
@@ -596,7 +596,7 @@
     {
       "id": "divine_qualities",
       "sanskrit": "Daivī sampad",
-      "label": "Divine and demonic natures",
+      "label": "Two natures",
       "group": "virtue",
       "gloss": "The two temperaments of chapter sixteen.",
       "forms": ["daivi sampad", "asuri", "asura", "asuras", "asuric", "demon*", "demoniac*", "divine nature", "divine qualities", "godly"],
@@ -666,7 +666,7 @@
     {
       "id": "creation",
       "sanskrit": "Sṛṣṭi",
-      "label": "Creation and dissolution",
+      "label": "Creation",
       "group": "nature",
       "gloss": "Worlds rise and fall in the day and night of Brahma.",
       "forms": ["srsti", "pralaya", "kalpa", "creation", "created", "dissolution", "cosmic manifestation", "universe", "day of brahma", "annihilation"],

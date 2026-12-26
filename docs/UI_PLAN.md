@@ -235,7 +235,9 @@ dash rule is read as covering them, in which case use "Chapters 1 to 2".
 
 ## 5. Where the graph goes
 
-`src/build_graph.py` and `src/graph_retrieval.py` are stubs, so no graph code is planned yet.
+**Built 2026-12-26:** the `/graph` page, with three views (topics, commentators, verses). It reads
+a committed export (`web/src/data/graph.json`) instead of the endpoints below, so it opens while the
+backend sleeps. The `/ask` rail tab is not built; each source instead links to its place in the graph.
 The layout reserves its place so adding it does not mean redoing the layout.
 
 - **`/graph` page.** Whole-corpus explorer: 18 chapter nodes, 719 verse nodes, `CITES` edges

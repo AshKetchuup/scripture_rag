@@ -33,6 +33,12 @@ export default function Home() {
           >
             Read it in six stages
           </a>
+          <Link
+            href="/graph"
+            className="border-b border-transparent pb-2 font-display text-xl text-ink-faint transition-colors hover:border-rule hover:text-ink"
+          >
+            See how its ideas connect
+          </Link>
         </div>
       </section>
 

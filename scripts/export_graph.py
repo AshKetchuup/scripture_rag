@@ -28,36 +28,48 @@ import embeddings as rag  # noqa: E402
 from concepts import load_lexicon  # noqa: E402
 
 OUT_PATH = ROOT / "web" / "src" / "data" / "graph.json"
-WIDTH, HEIGHT = 1100, 860
+SPREAD = (1000, 640)  # the spring layout is stretched to this before labels push apart
+MARGIN = 12
 VERSES_PER_TOPIC = 12
 READINGS_PER_TOPIC = 3  # verses shown with all their commentators side by side
 WORDS_PER_COMMENTATOR = 5
 EXCERPT_CHARS = 260
+SENTENCE_END = r"(?<!i\.e)(?<!e\.g)(?<!etc)[.!?]['\"\u2019\u201d)]?"
 
 
-def excerpt(text: str, start: int, end: int) -> str:
-    """The sentence around a mention, cut at word boundaries if it runs long."""
-    left = max((m.end() for m in re.finditer(r"[.!?]['\"\u2019\u201d)]?\s+", text[:start])), default=0)
-    stop = re.search(r"[.!?]['\"\u2019\u201d)]?(?=\s|$)", text[end:])
+def excerpt(text: str, start: int, end: int) -> list[str]:
+    """The sentence around a mention as [before, the words, after], cut short if it runs long."""
+    left = max((m.end() for m in re.finditer(SENTENCE_END + r"\s+", text[:start])), default=0)
+    stop = re.search(SENTENCE_END + r"(?=\s|$)", text[end:])
     right = end + stop.end() if stop else len(text)
-    if right - left > EXCERPT_CHARS:
-        half = (EXCERPT_CHARS - (end - start)) // 2
-        wide_left, wide_right = max(left, start - half), min(right, end + half)
-        wide_left = left if wide_left == left else text.find(" ", wide_left) + 1
-        wide_right = right if wide_right == right else text.rfind(" ", end, wide_right)
-        wide_right = max(wide_right, end)
-        body = ("" if wide_left == left else "… ") + text[wide_left:wide_right] + ("" if wide_right == right else " …")
-    else:
-        body = text[left:right]
-    return re.sub(r"\s+", " ", re.sub(r"^\d+\.\d+\s+", "", body)).strip()
+    before, after = text[left:start], text[end:right]
+    room = (EXCERPT_CHARS - (end - start)) // 2
+    if len(before) + len(after) > 2 * room:
+        if len(before) > room:
+            before = "… " + before[-room:].split(" ", 1)[-1]
+        if len(after) > room:
+            after = after[:room].rsplit(" ", 1)[0] + " …"
+    before = re.sub(r"^\s*\d+\.\d+\s+", "", before)
+    return [re.sub(r"\s+", " ", part) for part in (before, text[start:end], after)]
+
+
+def merge_endings(counts: Counter) -> Counter:
+    """Fold "surrenders" and "surrendered" into "surrender": one word, not three."""
+    merged: Counter = Counter()
+    for word in sorted(counts, key=len):
+        base = next((kept for kept in merged if len(kept) >= 5 and word.startswith(kept)), word)
+        merged[base] += counts[word]
+    return merged
 
 
 def topic_radius(count: int) -> float:
-    return round(4 + 0.95 * math.sqrt(count), 1)
+    return round(4 + 0.7 * math.sqrt(count), 1)
 
 
-def layout(topics: list[dict], edges: list[tuple[str, str, float]]) -> dict[str, tuple[float, float]]:
-    """Fixed positions: related topics near each other, and no label on top of another.
+def layout(
+    topics: list[dict], edges: list[tuple[str, str, float]]
+) -> tuple[dict[str, tuple[int, int]], tuple[int, int]]:
+    """Fixed positions and the canvas they need: related topics near, no label on another.
 
     A spring layout decides the neighbourhoods; then overlapping boxes (a circle and the
     label under it) push each other apart until none touch.
@@ -66,14 +78,16 @@ def layout(topics: list[dict], edges: list[tuple[str, str, float]]) -> dict[str,
     network.add_nodes_from(topic["id"] for topic in topics)
     network.add_weighted_edges_from(edges)
     spring = nx.spring_layout(network, k=2.2 / math.sqrt(len(topics)), iterations=400, seed=7)
-    xs, ys = [p[0] for p in spring.values()], [p[1] for p in spring.values()]
+    # Use each topic's RANK along an axis, not its distance: springs pile the well-connected
+    # topics into the middle, and ranks open that up while keeping who is beside whom.
+    across = {topic_id: i for i, topic_id in enumerate(sorted(spring, key=lambda t: spring[t][0]))}
+    down = {topic_id: i for i, topic_id in enumerate(sorted(spring, key=lambda t: spring[t][1]))}
     boxes = {}
     for topic in topics:
-        x, y = spring[topic["id"]]
         radius = topic_radius(topic["count"])
         boxes[topic["id"]] = [
-            (x - min(xs)) / (max(xs) - min(xs)) * WIDTH,
-            (y - min(ys)) / (max(ys) - min(ys)) * HEIGHT,
+            across[topic["id"]] / (len(topics) - 1) * SPREAD[0],
+            down[topic["id"]] / (len(topics) - 1) * SPREAD[1],
             max(radius, len(topic["label"]) * 3.7) + 5,  # half width
             radius + 13,  # half height, with the label
         ]
@@ -92,12 +106,14 @@ def layout(topics: list[dict], edges: list[tuple[str, str, float]]) -> dict[str,
                 push = (overlap / 2 + 0.1) * (1 if p[axis] >= q[axis] else -1)
                 p[axis] += push
                 q[axis] -= push
-        for box in boxes.values():
-            box[0] = min(max(box[0], box[2]), WIDTH - box[2])
-            box[1] = min(max(box[1], box[3]), HEIGHT - box[3])
         if not moved:
             break
-    return {topic_id: (round(box[0]), round(box[1])) for topic_id, box in boxes.items()}
+    left = min(box[0] - box[2] for box in boxes.values()) - MARGIN
+    top = min(box[1] - box[3] for box in boxes.values()) - MARGIN
+    right = max(box[0] + box[2] for box in boxes.values()) + MARGIN
+    bottom = max(box[1] + box[3] for box in boxes.values()) + MARGIN
+    positions = {topic_id: (round(box[0] - left), round(box[1] - top)) for topic_id, box in boxes.items()}
+    return positions, (round(right - left), round(bottom - top))
 
 
 def export() -> dict:
@@ -156,7 +172,7 @@ def export() -> dict:
                 "voices": {
                     commentator: {
                         "verses": raised[concept_id, commentator],
-                        "words": words[concept_id, commentator].most_common(WORDS_PER_COMMENTATOR),
+                        "words": merge_endings(words[concept_id, commentator]).most_common(WORDS_PER_COMMENTATOR),
                     }
                     for commentator in rag.COMMENTATOR_KEYS
                 },
@@ -169,7 +185,7 @@ def export() -> dict:
         for a, b, data in sorted(graph.edges(data=True), key=lambda e: e[:2])
         if data["type"] == "CO_OCCURS"
     ]
-    positions = layout(topics, [(a, b, w) for a, b, w, _ in edges])
+    positions, size = layout(topics, [(a, b, w) for a, b, w, _ in edges])
     for topic in topics:
         topic["x"], topic["y"] = positions[topic["id"]]
         topic["r"] = topic_radius(topic["count"])
@@ -186,7 +202,7 @@ def export() -> dict:
     ]
     return {
         "lexicon": lexicon.version,
-        "size": [WIDTH, HEIGHT],
+        "size": list(size),
         "groups": lexicon.groups,
         "commentators": {
             key: {"name": rag.commentator_name(key), "verses": sum(d.endswith(f"::{key}") for d in prose)}
@@ -197,7 +213,7 @@ def export() -> dict:
         "verses": [
             {
                 "ref": short(verse),
-                "sanskrit": sanskrit[verse],
+                "sanskrit": re.sub(r"\s*\.$", "", sanskrit[verse], flags=re.MULTILINE),
                 "english": english[verse],
                 "topics": [t for _, t in sorted(topics_of[verse], key=lambda item: (-item[0], item[1]))[:5]],
             }
@@ -216,6 +232,7 @@ def main() -> None:
         # Positions come from floating-point iteration and may round differently elsewhere.
         committed = json.loads(OUT_PATH.read_text(encoding="utf-8"))
         for side in (data := json.loads(json.dumps(data)), committed):
+            del side["size"]
             for topic in side["topics"]:
                 del topic["x"], topic["y"]
         if data != committed:

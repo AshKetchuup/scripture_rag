@@ -9,6 +9,7 @@ export const HEADER_ACTIONS_ID = "header-actions";
 const NAV = [
   { href: "/", label: "Path", active: (pathname: string) => pathname === "/" },
   { href: "/ask", label: "Ask", active: (pathname: string) => pathname.startsWith("/ask") },
+  { href: "/graph", label: "Graph", active: (pathname: string) => pathname.startsWith("/graph") },
 ];
 
 export default function Header() {
@@ -17,7 +18,12 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-rule/70 bg-parchment/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      {/* The graph page is wider than the rest, and the wordmark lines up with the page under it. */}
+      <div
+        className={`mx-auto flex h-14 items-center justify-between gap-4 px-5 sm:px-8 ${
+          pathname.startsWith("/graph") ? "max-w-[86rem]" : "max-w-6xl"
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-6 sm:gap-9">
           <Link href="/" className="group flex items-baseline gap-3">
             <span className="font-display text-3xl leading-none tracking-tight text-ink">Jnana</span>

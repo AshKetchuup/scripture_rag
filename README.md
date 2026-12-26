@@ -78,6 +78,12 @@ talks to same-origin `/api/*`, which Next rewrites to `http://127.0.0.1:8000`.
 Point it elsewhere with `BACKEND_URL` (see `web/.env.example`); if you instead
 call the backend directly from the browser, add your origin to `CORS_ORIGINS`.
 
+`/graph` shows how the Gita connects: the topics map, one idea across the five
+commentators, and the verses they link to each other. It reads
+`web/src/data/graph.json`, so it works without the backend. After changing
+`src/concepts.json` or the graph code, run `python scripts/export_graph.py`; CI
+fails if that file is out of date.
+
 The first request builds the Chroma index, so the very first answer is slow and
 every one after is not. Without a generation key you still get retrieval — the
 chat shows the retrieved verses and reports the missing key inline.
@@ -88,11 +94,14 @@ chat shows the retrieved verses and reports the missing key inline.
 Events, sources first so citations render while the answer is still arriving:
 
 ```
-event: sources   data: [{id, chapter, verse, commentator, distance, text}, ...]
+event: sources   data: [{id, chapter, verse, commentator, distance, text, via}, ...]
 event: token     data: {"text": "..."}
 event: error     data: {"message": "..."}
 event: done      data: {}
 ```
+
+`via` is null, or says how the graph found the passage: a shared topic, or a
+commentator's link from another verse.
 
 `app/chat.py` is the web equivalent of `scripts/parajnana.py` — same conversational
 retrieval (`retrieval.conversational_query` + `filter_context`, so "and what about
@@ -100,6 +109,18 @@ that verse in Ramanuja?" resolves against the previous turn) and the same
 `embeddings.generate_chat_answer_stream` generator.
 
 ---
+
+## Graph retrieval
+
+Chat answers come from three searches fused together: embeddings, BM25 and a graph
+of topics and verse links. The graph is built in memory when the API starts (about
+3 seconds). Set `GRAPH_RETRIEVAL=0` to go back to embeddings and BM25 only, or
+change `GRAPH_LEG_WEIGHT` (default 1.0). Design and results are in
+`docs/GRAPH_RETRIEVAL.md`.
+
+```bash
+python src/build_graph.py --samples 50   # build it and print links to check by hand
+```
 
 ## Notes
 - **Switching embedding model** changes vector dimensions — delete the index
@@ -113,7 +134,11 @@ that verse in Ramanuja?" resolves against the previous turn) and the same
 ## Layout
 ```
 src/embeddings.py   the pipeline (load, embed, index, retrieve, generate)
+src/concepts.json   the topic list and the words that signal each topic
+src/build_graph.py  builds the graph of verses, commentaries and topics
+src/graph_retrieval.py  the graph search
 scripts/ask.py      CLI
+scripts/export_graph.py  writes the graph file the web page reads
 app/api.py          FastAPI service (/ask, /health)
 app/chat.py         SSE streaming chat endpoint (/chat/stream)
 app/ui.py           Streamlit UI (debug only)
