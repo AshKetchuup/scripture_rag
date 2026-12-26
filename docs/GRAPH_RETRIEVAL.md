@@ -516,3 +516,43 @@ about why.
 
 Per `AGENTS.md`, the retrieval logic here is yours to write. The stubs in
 `src/graph_retrieval.py` already have the right signatures; this document is the spec.
+
+---
+
+# Status: built (2026-12-26), awaiting ASH's review
+
+ASH asked for the whole of it, including the parts `AGENTS.md` reserves, and will review the
+code afterwards. Where the build differs from the plan above, this section wins.
+
+| file | what it holds |
+|---|---|
+| `src/concepts.json` | the lexicon: 71 topics. **A draft.** Edit it by hand, then run the export below |
+| `src/concepts.py` | matching: folded tokens, longest phrase wins |
+| `src/build_graph.py` | nodes, MENTIONS, CO_OCCURS, verse links. `--samples 50` prints links to check |
+| `src/graph_retrieval.py` | seeds, the two-hop walk, the third RRF leg |
+| `scripts/export_graph.py` | writes `web/src/data/graph.json` for the `/graph` page; CI fails if stale |
+
+**Differences from the plan.** The graph is built in memory at start-up (about 3s) from the
+same chunks as BM25, not loaded from a file, so it cannot go stale. Seeds are the topics a
+question names, plus the verses the other legs found at a low weight. A question about links
+("what does Ramanuja connect 18.66 to?") treats its verse as a seed and not as a filter.
+
+**Measured** in CI, golden v2, k=5, 40 questions:
+
+| run | recall@5 | MRR |
+|---|---|---|
+| hybrid | 0.442 | 0.440 |
+| + graph, leg weight 0.5 | 0.481 | 0.480 |
+| **+ graph, leg weight 1.0 (served)** | **0.515** | **0.513** |
+| + graph, 1.0, everyday `ask` words removed | 0.515 | 0.503 |
+| + graph, leg weight 2.0 | 0.571 | 0.544 |
+| + graph, 2.0, everyday `ask` words removed | 0.521 | 0.487 |
+
+Read the last four rows together. The `ask` words were written by someone who could see the
+golden questions, so gains that need them may not hold for real users. At weight 1.0 the gain
+survives without them; at 2.0 most of the extra does not. Hence 1.0. The golden set has no
+`concept-bridge` or `cross-reference` questions yet (Part 6.1), so what the graph is best at
+is still unmeasured, and 40 questions is a small sample.
+
+**Links, up to 50 of each type read by Claude:** all 30 CITES and all SEE_ALSO read were right;
+2 of 50 CITES_BARE pointed at another scripture, and both patterns are now filtered.

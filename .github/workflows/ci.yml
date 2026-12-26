@@ -63,6 +63,23 @@ jobs:
       - name: Eval gate
         run: python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
 
+      # The app serves hybrid + graph, so that is gated too, after the plain hybrid row
+      # that shows what the graph adds.
+      - name: Graph tests
+        run: pip install pytest && pytest -q tests/test_build_graph.py tests/test_graph_retrieval.py
+
+      # The page draws a committed export; fail if the lexicon or the builder moved on.
+      - name: Graph export is up to date
+        run: python scripts/export_graph.py --check
+
+      - name: Run graph retrieval eval
+        env:
+          MODEL_CACHE_DIR: .cache/models
+        run: python eval/run.py --method graph --k 5 --label "ci graph ${{ github.sha }}"
+
+      - name: Graph eval gate
+        run: python scripts/eval_gate.py --min-recall 0.39 --min-mrr 0.38
+
       - name: Upload eval detail
         if: always()
         uses: actions/upload-artifact@v4
@@ -90,4 +107,5 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build

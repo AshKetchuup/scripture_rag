@@ -20,6 +20,8 @@ export interface Source {
   commentator: string | null;
   distance: number | null;
   text: string;
+  /** How the graph led here: a topic the question names, or a commentator's cross-reference. */
+  via?: { kind: "topic"; id: string; label: string } | { kind: "link"; verse: string; by: string[] } | null;
 }
 
 export interface Health {

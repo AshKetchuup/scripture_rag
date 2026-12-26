@@ -9,8 +9,8 @@ Endpoints:
     POST /ask {question}    -> grounded answer + retrieved sources
     POST /chat/stream       -> multi-turn answer streamed as SSE (see app/chat.py)
 
-The persisted Chroma index, the ONNX embedding model and the in-memory BM25 index
-are all loaded during startup (see warm_up), so /health only reports ready once a
+The persisted Chroma index, the ONNX embedding model, the in-memory BM25 index and
+the graph are all loaded during startup (see warm_up), so /health only reports ready once a
 question can be answered without a ~10s stall.
 """
 
@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import embeddings as rag  # noqa: E402
+import graph_retrieval  # noqa: E402
 import ratelimit  # noqa: E402
 import retrieval  # noqa: E402
 from chat import clean_distance, make_router, retrieve_hits  # noqa: E402
@@ -87,13 +88,14 @@ def warm_up() -> None:
     """Pay the ~10s cold start at boot rather than charging it to the first question.
 
     Measured: ~5.9s to load the ONNX embedding model and ~1.7s to tokenise the corpus
-    into the in-memory BM25 index. Both are lazy, so without this the first request
+    into the in-memory BM25 index, plus ~3s to build the graph. All are lazy, so without this the first request
     after a deploy or a scale-up blocks for ten seconds.
     """
     global _ready
     collection = get_collection()
     rag.embed_texts(["warm up"])
     retrieval.get_bm25_index(collection)
+    graph_retrieval.get_graph(collection)
     _ready = True
 
 

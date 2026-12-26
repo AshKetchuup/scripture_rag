@@ -1,0 +1,717 @@
+{
+  "version": "lexicon-v1",
+  "note": "First draft by Claude, not yet reviewed by ASH. forms: words that name the idea in the English commentaries (a trailing * matches any ending). stems: how words start in the romanised verse. ask: everyday words a reader might type, matched in questions only, never in the corpus.",
+  "groups": {"path": "Paths", "action": "Action and duty", "self": "Self and God", "mind": "The mind", "virtue": "Qualities", "nature": "Nature and order"},
+  "concepts": [
+    {
+      "id": "karma_yoga",
+      "sanskrit": "Karma-yoga",
+      "label": "The path of action",
+      "group": "path",
+      "gloss": "Work done as an offering, without claiming its result.",
+      "forms": ["karma yoga", "karma yogin*", "karma yogi*", "yoga of action", "path of action", "disciplined action", "discipline of action"],
+      "stems": ["karmayog"],
+      "ask": []
+    },
+    {
+      "id": "bhakti",
+      "sanskrit": "Bhakti",
+      "label": "Devotion",
+      "group": "path",
+      "gloss": "Love of God as a path in itself.",
+      "forms": ["bhakti", "bhakta*", "bhakti yoga", "devotion", "devotions", "devotional", "devotee*", "devoted", "loving service"],
+      "stems": ["bhakt", "bhajat", "bhajant"],
+      "ask": ["love god", "loving god"]
+    },
+    {
+      "id": "jnana",
+      "sanskrit": "Jñāna",
+      "label": "Knowledge",
+      "group": "path",
+      "gloss": "Direct knowledge of the self and of what is real.",
+      "forms": ["jnana", "jnana yoga", "jnani*", "jnanin*", "knowledge", "wisdom", "gnosis", "realisation", "realization"],
+      "stems": ["jnana"],
+      "ask": ["understanding"]
+    },
+    {
+      "id": "dhyana",
+      "sanskrit": "Dhyāna",
+      "label": "Meditation",
+      "group": "path",
+      "gloss": "Holding the mind steadily on one thing.",
+      "forms": ["dhyana", "dhyana yoga", "meditat*", "contemplat*", "concentrat*", "samadhi"],
+      "stems": ["dhyana", "dhyay", "samadh"],
+      "ask": ["sit still", "mindfulness", "focus", "focused", "focusing"]
+    },
+    {
+      "id": "yoga",
+      "sanskrit": "Yoga",
+      "label": "Yoga",
+      "group": "path",
+      "gloss": "Union, discipline, and evenness of mind.",
+      "forms": ["yoga", "yogi", "yogis", "yogin*", "yogic"],
+      "stems": ["yoga", "yogi", "yukt"],
+      "ask": []
+    },
+    {
+      "id": "sankhya",
+      "sanskrit": "Sāṅkhya",
+      "label": "Reasoned analysis",
+      "group": "path",
+      "gloss": "Telling the self apart from the body by reasoning.",
+      "forms": ["sankhya", "samkhya", "sankhya yoga", "sankhyas", "analytical study", "discrimination", "discriminat*"],
+      "stems": ["sankhy", "samkhy"],
+      "ask": []
+    },
+    {
+      "id": "surrender",
+      "sanskrit": "Śaraṇāgati",
+      "label": "Surrender",
+      "group": "path",
+      "gloss": "Taking refuge in God and giving up one's own claim.",
+      "forms": ["saranagati", "sharanagati", "saranam", "sharanam", "prapatti", "surrender*", "refuge", "take shelter", "taking shelter", "taken shelter"],
+      "stems": ["sarana", "prapady", "prapann", "prapatt"],
+      "ask": ["let go", "letting go"]
+    },
+    {
+      "id": "renunciation",
+      "sanskrit": "Sannyāsa",
+      "label": "Renunciation",
+      "group": "path",
+      "gloss": "Giving up action, or giving up the claim on it.",
+      "forms": ["sannyasa", "samnyasa", "sannyasi*", "samnyasi*", "sannyasin*", "samnyasin*", "tyaga", "renounc*", "renunciation", "relinquish*", "giving up"],
+      "stems": ["sannyas", "samnyas", "tyag", "tyakt", "tyaj"],
+      "ask": ["monk", "monks", "quit everything", "give up everything"]
+    },
+    {
+      "id": "action",
+      "sanskrit": "Karma",
+      "label": "Action",
+      "group": "action",
+      "gloss": "What we do, and what our doing sets in motion.",
+      "forms": ["karma", "karmas", "karman", "action", "actions", "activity", "activities", "deed", "deeds", "work", "works"],
+      "stems": ["karma", "kriya"],
+      "ask": ["job", "career"]
+    },
+    {
+      "id": "fruits",
+      "sanskrit": "Phala",
+      "label": "Fruits of action",
+      "group": "action",
+      "gloss": "The results of work, and the wish to own them.",
+      "forms": ["phala", "karma phala", "fruit", "fruits", "result", "results", "reward", "rewards", "fruitive", "fruits of action*", "fruit of action*", "fruits of his action*", "fruits of one s action*", "fruits of your action*", "results of action*", "result of action*", "fruits of work*", "fruit of work*", "results of work*"],
+      "stems": ["phala", "karmaphala"],
+      "ask": ["outcome", "outcomes", "success", "failure", "winning", "losing", "money"]
+    },
+    {
+      "id": "desireless_action",
+      "sanskrit": "Niṣkāma karma",
+      "label": "Desireless action",
+      "group": "action",
+      "gloss": "Acting without craving for what the act will bring.",
+      "forms": ["niskama karma", "nishkama karma", "niskama", "nishkama", "desireless action", "without desire for the fruit*", "without attachment to the fruit*", "without attachment to the result*", "without desire for the result*", "disinterested*", "selfless action", "selfless work", "unattached", "fruits of action*", "fruit of action*", "fruits of his action*", "fruits of one s action*", "fruits of your action*", "results of action*", "result of action*", "fruits of work*", "fruit of work*", "results of work*"],
+      "stems": ["karmaphal", "nirasi", "asakt", "nistraigun", "anasrit"],
+      "ask": ["selfless", "selflessly"]
+    },
+    {
+      "id": "duty",
+      "sanskrit": "Svadharma",
+      "label": "Own duty",
+      "group": "action",
+      "gloss": "The work that belongs to one's own nature and place.",
+      "forms": ["svadharma", "sva dharma", "swadharma", "own duty", "one s duty", "prescribed duty", "prescribed duties", "duty", "duties", "obligatory", "occupational"],
+      "stems": ["svadharm", "niyat", "sahaj"],
+      "ask": ["calling", "vocation", "responsibility", "responsibilities"]
+    },
+    {
+      "id": "dharma",
+      "sanskrit": "Dharma",
+      "label": "Righteousness",
+      "group": "action",
+      "gloss": "The order that holds the world together, and living by it.",
+      "forms": ["dharma", "dharmas", "dharmic", "righteous", "righteousness", "religious principles", "religion", "virtue"],
+      "stems": ["dharma", "dharmy"],
+      "ask": ["ethics", "moral", "morality", "right thing"]
+    },
+    {
+      "id": "inaction",
+      "sanskrit": "Akarma",
+      "label": "Inaction",
+      "group": "action",
+      "gloss": "The stillness inside action, and the action hidden in doing nothing.",
+      "forms": ["akarma", "akarman", "naiskarmya", "inaction", "actionless*", "non action", "freedom from action"],
+      "stems": ["akarma", "naiskarmy"],
+      "ask": ["doing nothing"]
+    },
+    {
+      "id": "sacrifice",
+      "sanskrit": "Yajña",
+      "label": "Sacrifice",
+      "group": "action",
+      "gloss": "Offering, from the fire ritual to one's whole life.",
+      "forms": ["yajna", "yajnas", "yagna", "sacrifice", "sacrifices", "sacrificial", "oblation*", "offering", "offerings", "offered"],
+      "stems": ["yajna", "juhvat"],
+      "ask": ["give back"]
+    },
+    {
+      "id": "charity",
+      "sanskrit": "Dāna",
+      "label": "Giving",
+      "group": "action",
+      "gloss": "Giving at the right place and time, to the right person.",
+      "forms": ["dana", "charity", "charities", "gift", "gifts", "alms", "almsgiving", "generosity"],
+      "stems": ["dana", "datavy"],
+      "ask": ["donate", "donating", "generous", "giving to others"]
+    },
+    {
+      "id": "austerity",
+      "sanskrit": "Tapas",
+      "label": "Austerity",
+      "group": "action",
+      "gloss": "Discipline of body, speech and mind.",
+      "forms": ["tapas", "tapasya", "austerity", "austerities", "penance*", "ascetic*"],
+      "stems": ["tapa", "tapo"],
+      "ask": ["self discipline", "discipline", "habits", "willpower"]
+    },
+    {
+      "id": "war",
+      "sanskrit": "Yuddha",
+      "label": "The battle",
+      "group": "action",
+      "gloss": "Kurukshetra, and Arjuna's refusal to fight.",
+      "forms": ["yuddha", "battle", "battlefield", "fight", "fighting", "war", "warrior*", "warfare"],
+      "stems": ["yuddh", "yudhy", "yots", "sangram"],
+      "ask": ["conflict", "violence", "kill", "killing"]
+    },
+    {
+      "id": "self",
+      "sanskrit": "Ātman",
+      "label": "The self",
+      "group": "self",
+      "gloss": "What in us is neither born nor dies.",
+      "forms": ["atman", "atma", "soul", "souls", "the self", "jiva", "jivas", "jivatma*", "individual self", "spirit soul"],
+      "stems": ["atma", "dehin", "dehi", "saririn"],
+      "ask": ["who am i", "true self"]
+    },
+    {
+      "id": "immortality",
+      "sanskrit": "Nitya",
+      "label": "The deathless",
+      "group": "self",
+      "gloss": "The self is not killed when the body is.",
+      "forms": ["nitya", "eternal", "eternity", "immortal*", "imperishable", "indestructible", "deathless*", "unborn", "everlasting"],
+      "stems": ["nity", "avinas", "avyay", "aksar", "amrt", "sasvat"],
+      "ask": ["after death", "afterlife", "destroyed"]
+    },
+    {
+      "id": "rebirth",
+      "sanskrit": "Saṃsāra",
+      "label": "Rebirth",
+      "group": "self",
+      "gloss": "The round of birth and death.",
+      "forms": ["samsara", "punarjanma", "rebirth", "reborn", "transmigrat*", "birth and death", "births and deaths", "next birth", "future birth*", "another body"],
+      "stems": ["samsar", "punar", "janma", "jayat"],
+      "ask": ["reincarnat*", "past life", "past lives", "next life"]
+    },
+    {
+      "id": "death",
+      "sanskrit": "Mṛtyu",
+      "label": "Death",
+      "group": "self",
+      "gloss": "What happens at the end, and what to hold in mind then.",
+      "forms": ["mrtyu", "mrityu", "death", "dying", "dies", "die", "dead", "slain", "mortal", "mortals"],
+      "stems": ["mrty", "maran", "mrt", "antakal", "prayana"],
+      "ask": ["loved one dies", "passed away", "bereavement", "funeral"]
+    },
+    {
+      "id": "body",
+      "sanskrit": "Deha",
+      "label": "The body",
+      "group": "self",
+      "gloss": "The field, the city of nine gates, the worn garment.",
+      "forms": ["deha", "sarira", "kshetra", "ksetra", "body", "bodies", "bodily", "embodied"],
+      "stems": ["deha", "sarira", "kalevar", "ksetra"],
+      "ask": ["physical"]
+    },
+    {
+      "id": "brahman",
+      "sanskrit": "Brahman",
+      "label": "The Absolute",
+      "group": "self",
+      "gloss": "The one reality behind everything.",
+      "forms": ["brahman", "parabrahman", "the absolute", "absolute truth", "supreme reality", "impersonal"],
+      "stems": ["brahma", "brahman"],
+      "ask": []
+    },
+    {
+      "id": "ishvara",
+      "sanskrit": "Īśvara",
+      "label": "The Lord",
+      "group": "self",
+      "gloss": "God as person: maker, witness and friend.",
+      "forms": ["isvara", "ishvara", "bhagavan", "supreme lord", "supreme person", "supreme personality", "godhead", "supreme being", "paramatma*", "supersoul", "purushottama", "purusottama"],
+      "stems": ["isvar", "paramesvar", "purusottam", "paramatma"],
+      "ask": ["god", "divine"]
+    },
+    {
+      "id": "avatara",
+      "sanskrit": "Avatāra",
+      "label": "Divine descent",
+      "group": "self",
+      "gloss": "God taking birth when order fails.",
+      "forms": ["avatara", "avatar", "avataras", "avatars", "incarnation*", "incarnate*", "descend", "descends", "descent", "manifest myself"],
+      "stems": ["sambhav", "srjamy"],
+      "ask": ["born in every age", "every age"]
+    },
+    {
+      "id": "purusha",
+      "sanskrit": "Puruṣa",
+      "label": "Spirit",
+      "group": "self",
+      "gloss": "The witness that experiences nature but is not nature.",
+      "forms": ["purusa", "purusha", "spirit", "the witness", "knower of the field", "ksetrajna", "kshetrajna"],
+      "stems": ["purus", "ksetrajn"],
+      "ask": []
+    },
+    {
+      "id": "liberation",
+      "sanskrit": "Mokṣa",
+      "label": "Liberation",
+      "group": "self",
+      "gloss": "Release from bondage.",
+      "forms": ["moksa", "moksha", "mukti", "liberat*", "emancipat*", "salvation", "release", "released", "freedom from bondage", "nirvana", "brahma nirvana"],
+      "stems": ["moks", "mukt", "mucy", "nirvan", "vimuc"],
+      "ask": ["enlightenment", "enlightened", "freedom", "purpose of life", "purpose of human life", "meaning of life"]
+    },
+    {
+      "id": "vision",
+      "sanskrit": "Viśvarūpa",
+      "label": "The universal form",
+      "group": "self",
+      "gloss": "The form Arjuna asks to see and cannot bear.",
+      "forms": ["visvarupa", "vishvarupa", "visva rupa", "universal form", "cosmic form", "cosmic vision", "divine form", "divine eye"],
+      "stems": ["visvarup"],
+      "ask": ["terrif*"]
+    },
+    {
+      "id": "glories",
+      "sanskrit": "Vibhūti",
+      "label": "Divine glories",
+      "group": "self",
+      "gloss": "The best of each kind of thing, as signs of God.",
+      "forms": ["vibhuti", "vibhutis", "opulence*", "glory", "glories", "divine manifestation*", "splendour", "splendor"],
+      "stems": ["vibhut"],
+      "ask": []
+    },
+    {
+      "id": "all_beings",
+      "sanskrit": "Sarvabhūta",
+      "label": "Oneness of beings",
+      "group": "self",
+      "gloss": "Seeing the same self in every creature.",
+      "forms": ["sarva bhuta", "all beings", "all creatures", "every being", "every creature", "living beings", "living entities", "equal vision", "same sightedness", "equal eye"],
+      "stems": ["sarvabhut", "sarvatr", "samadarsin"],
+      "ask": ["kindness to all", "everyone", "animals", "equality", "loving others", "unkind*", "disrespect*"]
+    },
+    {
+      "id": "mind",
+      "sanskrit": "Manas",
+      "label": "The mind",
+      "group": "mind",
+      "gloss": "Restless, strong, and hard to hold.",
+      "forms": ["manas", "manah", "citta", "chitta", "mind", "minds", "mental"],
+      "stems": ["mana", "mano", "citt", "ceta"],
+      "ask": ["thoughts", "thinking", "overthink*", "wandering", "attention"]
+    },
+    {
+      "id": "intellect",
+      "sanskrit": "Buddhi",
+      "label": "Discernment",
+      "group": "mind",
+      "gloss": "The faculty that decides.",
+      "forms": ["buddhi", "buddhi yoga", "intellect", "intelligence", "understanding", "discernment"],
+      "stems": ["buddh", "mati"],
+      "ask": ["decision*", "decide", "judgement", "judgment"]
+    },
+    {
+      "id": "senses",
+      "sanskrit": "Indriya",
+      "label": "The senses",
+      "group": "mind",
+      "gloss": "The horses that pull the mind along.",
+      "forms": ["indriya", "indriyas", "sense", "senses", "sense organs", "sense objects", "sensory", "sensual"],
+      "stems": ["indriy", "visay"],
+      "ask": ["temptation*", "distraction*", "distracted"]
+    },
+    {
+      "id": "self_control",
+      "sanskrit": "Dama",
+      "label": "Self-control",
+      "group": "mind",
+      "gloss": "Mastery over senses, mind and speech.",
+      "forms": ["dama", "sama and dama", "self control", "self controlled", "self restraint", "sense control", "control of the mind", "control the mind", "controlling the mind", "controlled mind", "restrain*", "subdue*", "subduing"],
+      "stems": ["samyam", "niyam", "vasy", "jitendriy", "nigrah", "yatacitt"],
+      "ask": ["control", "controlling", "self mastery"]
+    },
+    {
+      "id": "practice",
+      "sanskrit": "Abhyāsa",
+      "label": "Practice",
+      "group": "mind",
+      "gloss": "Coming back again and again.",
+      "forms": ["abhyasa", "practice", "practices", "practising", "practicing", "repeated effort", "perseverance", "constant effort"],
+      "stems": ["abhyas"],
+      "ask": ["habit", "habits", "routine", "training"]
+    },
+    {
+      "id": "steady_wisdom",
+      "sanskrit": "Sthitaprajña",
+      "label": "Steady wisdom",
+      "group": "mind",
+      "gloss": "The person whose understanding no longer shakes.",
+      "forms": ["sthitaprajna", "sthita prajna", "sthitadhi", "steady wisdom", "steadfast wisdom", "firm wisdom", "steady mind", "steady minded", "steadfast", "steadfastness", "settled intelligence", "steady intellect"],
+      "stems": ["sthitaprajn", "sthitadh", "pratisthit", "sthir"],
+      "ask": ["stable", "stability", "steadiness"]
+    },
+    {
+      "id": "equanimity",
+      "sanskrit": "Samatva",
+      "label": "Equanimity",
+      "group": "mind",
+      "gloss": "The same in success and failure, praise and blame.",
+      "forms": ["samatva", "samatvam", "samata", "equanimity", "equanimous", "evenness", "even minded*", "equipoise*", "equal in", "alike", "sameness", "indifferent", "balanced"],
+      "stems": ["samatv", "samam", "samah", "samo", "samadarsin", "samabuddh", "samaduhkh", "tuly"],
+      "ask": ["calm", "calmly", "composed", "what others think", "what people think", "what other people think", "opinion*", "criticism", "goes wrong"]
+    },
+    {
+      "id": "detachment",
+      "sanskrit": "Vairāgya",
+      "label": "Detachment",
+      "group": "mind",
+      "gloss": "Freedom from being held by things.",
+      "forms": ["vairagya", "detach*", "dispassion*", "non attachment", "nonattachment", "freedom from attachment", "free from attachment"],
+      "stems": ["vairagy", "vitarag", "anasakt"],
+      "ask": ["stop caring", "not care"]
+    },
+    {
+      "id": "attachment",
+      "sanskrit": "Saṅga",
+      "label": "Attachment",
+      "group": "mind",
+      "gloss": "Where the fall begins: dwelling on things until they hold us.",
+      "forms": ["sanga", "raga", "asakti", "attachment", "attachments", "attached", "clinging", "affection"],
+      "stems": ["sanga", "sangam", "raga", "sakt"],
+      "ask": ["obsess*", "addict*", "possessive"]
+    },
+    {
+      "id": "desire",
+      "sanskrit": "Kāma",
+      "label": "Desire",
+      "group": "mind",
+      "gloss": "The enemy that is never filled.",
+      "forms": ["kama", "desire", "desires", "desired", "desiring", "lust", "lusty", "craving*", "longing*", "passionate desire"],
+      "stems": ["kama", "kami", "iccha", "sprha"],
+      "ask": ["temptation*", "greed*", "want more"]
+    },
+    {
+      "id": "anger",
+      "sanskrit": "Krodha",
+      "label": "Anger",
+      "group": "mind",
+      "gloss": "Born of blocked desire, and it takes memory with it.",
+      "forms": ["krodha", "anger", "angry", "wrath", "rage"],
+      "stems": ["krodh"],
+      "ask": ["upset", "furious", "irritat*", "temper", "resentment", "resentful"]
+    },
+    {
+      "id": "greed",
+      "sanskrit": "Lobha",
+      "label": "Greed",
+      "group": "mind",
+      "gloss": "The third gate, beside desire and anger.",
+      "forms": ["lobha", "greed", "greedy", "avarice", "covet*", "miser", "misers", "miserly"],
+      "stems": ["lobh", "krpan"],
+      "ask": ["materialis*"]
+    },
+    {
+      "id": "fear",
+      "sanskrit": "Bhaya",
+      "label": "Fear",
+      "group": "mind",
+      "gloss": "What goes when attachment goes.",
+      "forms": ["bhaya", "abhaya", "fear", "fears", "fearful", "fearless*", "afraid", "terror"],
+      "stems": ["bhay", "bhit"],
+      "ask": ["anxiety", "anxious", "scared", "panic", "worry", "worried", "worrying", "stress*", "nervous", "insecur*"]
+    },
+    {
+      "id": "grief",
+      "sanskrit": "Śoka",
+      "label": "Grief",
+      "group": "mind",
+      "gloss": "Arjuna's collapse, and the teaching's starting point.",
+      "forms": ["soka", "visada", "grief", "grieve", "grieves", "grieving", "sorrow", "sorrows", "sorrowful", "lament*", "despond*", "dejection"],
+      "stems": ["soka", "soc", "visad"],
+      "ask": ["sad", "sadness", "mourn*", "depress*", "loss", "heartbreak"]
+    },
+    {
+      "id": "suffering",
+      "sanskrit": "Duḥkha",
+      "label": "Pleasure and pain",
+      "group": "mind",
+      "gloss": "Cold and heat, joy and pain: they come and go.",
+      "forms": ["duhkha", "dukha", "sukha", "pain", "pains", "misery", "miseries", "suffering", "sufferings", "distress", "happiness and distress", "pleasure and pain", "heat and cold"],
+      "stems": ["duhkh", "sukh", "matraspars"],
+      "ask": ["suffer*", "bad things happen", "hurt", "hardship*", "unhappy"]
+    },
+    {
+      "id": "peace",
+      "sanskrit": "Śānti",
+      "label": "Peace",
+      "group": "mind",
+      "gloss": "What remains when wanting stops.",
+      "forms": ["santi", "shanti", "peace", "peaceful", "tranquil*", "serenity", "serene", "quietude"],
+      "stems": ["santi", "prasad", "prasann"],
+      "ask": ["inner peace", "stillness", "noisy", "chaotic", "relax*"]
+    },
+    {
+      "id": "joy",
+      "sanskrit": "Ānanda",
+      "label": "Joy",
+      "group": "mind",
+      "gloss": "A happiness that does not depend on things.",
+      "forms": ["ananda", "bliss", "blissful", "joy", "joyful", "delight*", "transcendental happiness", "infinite happiness"],
+      "stems": ["anand", "ratih", "atmarat"],
+      "ask": ["happy", "happiness", "fulfil*", "contentment", "content"]
+    },
+    {
+      "id": "delusion",
+      "sanskrit": "Moha",
+      "label": "Delusion",
+      "group": "mind",
+      "gloss": "Taking the unreal for the real.",
+      "forms": ["moha", "delusion", "delusions", "deluded", "bewilder*", "illusion", "illusory", "infatuat*"],
+      "stems": ["moha", "muhy", "mudh", "vimudh"],
+      "ask": ["confused", "confusion"]
+    },
+    {
+      "id": "doubt",
+      "sanskrit": "Saṃśaya",
+      "label": "Doubt",
+      "group": "mind",
+      "gloss": "The doubter has no happiness here or beyond.",
+      "forms": ["samsaya", "doubt", "doubts", "doubting", "doubtful", "sceptic*", "skeptic*"],
+      "stems": ["samsay"],
+      "ask": ["uncertain*", "unsure"]
+    },
+    {
+      "id": "ignorance",
+      "sanskrit": "Ajñāna",
+      "label": "Ignorance",
+      "group": "mind",
+      "gloss": "Knowledge covered over, as fire by smoke.",
+      "forms": ["ajnana", "avidya", "ignorance", "ignorant", "nescience"],
+      "stems": ["ajnan", "avidy"],
+      "ask": ["ignoran*"]
+    },
+    {
+      "id": "ego",
+      "sanskrit": "Ahaṅkāra",
+      "label": "Ego",
+      "group": "mind",
+      "gloss": "The sense of being the one who does.",
+      "forms": ["ahankara", "ahamkara", "ego", "egoism", "egotism", "egoistic", "egotistic*", "false ego", "sense of agency", "agency", "doership", "i am the doer", "possessiveness", "pride", "proud", "arrogan*", "conceit*"],
+      "stems": ["ahankar", "ahamkar", "nirmam", "darp"],
+      "ask": ["arrogant", "self importance"]
+    },
+    {
+      "id": "humility",
+      "sanskrit": "Amānitva",
+      "label": "Humility",
+      "group": "virtue",
+      "gloss": "The first item on Krishna's list of what knowledge is.",
+      "forms": ["amanitva", "amanitvam", "humility", "humble", "humbleness", "modesty", "pridelessness", "unpretentious*", "absence of pride"],
+      "stems": ["amanitv", "adambh", "vinay"],
+      "ask": ["humbly"]
+    },
+    {
+      "id": "compassion",
+      "sanskrit": "Karuṇā",
+      "label": "Compassion",
+      "group": "virtue",
+      "gloss": "Friendly and kind, without hatred for any being.",
+      "forms": ["karuna", "daya", "maitri", "compassion*", "kindness", "kind to", "mercy", "merciful", "friendliness", "friendly", "free from malice", "no hatred", "hatred", "envy", "envious", "malice"],
+      "stems": ["karun", "daya", "maitr", "advest", "adrohah"],
+      "ask": ["jealous*", "love others", "forgiv*", "kind"]
+    },
+    {
+      "id": "nonviolence",
+      "sanskrit": "Ahiṃsā",
+      "label": "Non-violence",
+      "group": "virtue",
+      "gloss": "Causing no injury in thought, word or deed.",
+      "forms": ["ahimsa", "nonviolence", "non violence", "non injury", "non injuring", "harmless*"],
+      "stems": ["ahims"],
+      "ask": ["peaceful protest", "hurting others"]
+    },
+    {
+      "id": "truth",
+      "sanskrit": "Satya",
+      "label": "Truthfulness",
+      "group": "virtue",
+      "gloss": "Speech that is true, pleasant and of use.",
+      "forms": ["satya", "truthful*", "veracity", "speaking the truth", "true speech"],
+      "stems": ["satya"],
+      "ask": ["lying", "lie", "honest", "honesty", "dishonest*"]
+    },
+    {
+      "id": "faith",
+      "sanskrit": "Śraddhā",
+      "label": "Faith",
+      "group": "virtue",
+      "gloss": "A person is what their faith is.",
+      "forms": ["sraddha", "shraddha", "faith", "faithful", "faithless"],
+      "stems": ["sraddh"],
+      "ask": ["believe", "belief", "trust"]
+    },
+    {
+      "id": "purity",
+      "sanskrit": "Śauca",
+      "label": "Purity",
+      "group": "virtue",
+      "gloss": "Cleanness of body and motive.",
+      "forms": ["sauca", "saucha", "purity", "purif*", "cleanliness", "cleanse*"],
+      "stems": ["sauc", "suddh", "pavitr"],
+      "ask": ["clean"]
+    },
+    {
+      "id": "temperance",
+      "sanskrit": "Yuktāhāra",
+      "label": "Moderation",
+      "group": "virtue",
+      "gloss": "Neither too much food nor too little, neither too much sleep nor too little.",
+      "forms": ["yuktahara", "moderat*", "temperate", "regulated", "food", "foods", "eat", "eats", "eating", "sleep", "sleeping", "sleeps"],
+      "stems": ["ahar", "yuktahar", "svapn", "annat"],
+      "ask": ["diet", "eat well", "resting", "tired", "burnout", "exhaust*", "health*"]
+    },
+    {
+      "id": "divine_qualities",
+      "sanskrit": "Daivī sampad",
+      "label": "Two natures",
+      "group": "virtue",
+      "gloss": "The two temperaments of chapter sixteen.",
+      "forms": ["daivi sampad", "asuri", "asura", "asuras", "asuric", "demon*", "demoniac*", "divine nature", "divine qualities", "godly"],
+      "stems": ["daiv", "asur", "rakshas"],
+      "ask": ["evil", "bad people"]
+    },
+    {
+      "id": "teacher",
+      "sanskrit": "Guru",
+      "label": "The teacher",
+      "group": "virtue",
+      "gloss": "Learned by bowing, asking and serving.",
+      "forms": ["guru", "gurus", "acarya", "acharya", "spiritual master*", "teacher", "teachers", "preceptor*", "disciple*", "pupil"],
+      "stems": ["guru", "acary", "sisya", "pranipat"],
+      "ask": ["mentor", "student"]
+    },
+    {
+      "id": "prakriti",
+      "sanskrit": "Prakṛti",
+      "label": "Nature",
+      "group": "nature",
+      "gloss": "Everything that changes, mind included.",
+      "forms": ["prakrti", "prakriti", "material nature", "nature", "matter", "maya", "yoga maya", "yogamaya", "primordial"],
+      "stems": ["prakrt", "maya"],
+      "ask": []
+    },
+    {
+      "id": "gunas",
+      "sanskrit": "Guṇa",
+      "label": "The three gunas",
+      "group": "nature",
+      "gloss": "The three strands that tie the self to the body.",
+      "forms": ["guna", "gunas", "modes of nature", "modes of material nature", "modes of prakrti", "the modes", "three modes", "three qualities"],
+      "stems": ["guna", "traigun", "trigun"],
+      "ask": ["personality type*"]
+    },
+    {
+      "id": "sattva",
+      "sanskrit": "Sattva",
+      "label": "Clarity",
+      "group": "nature",
+      "gloss": "The strand that is light and binds by happiness.",
+      "forms": ["sattva", "sattvik*", "sattvic", "sattwa", "sattwic", "goodness", "mode of goodness"],
+      "stems": ["sattv", "sattvik"],
+      "ask": []
+    },
+    {
+      "id": "rajas",
+      "sanskrit": "Rajas",
+      "label": "Drive",
+      "group": "nature",
+      "gloss": "The strand that is restless and binds by action.",
+      "forms": ["rajas", "rajasa", "rajasic", "rajasik*", "mode of passion", "passion"],
+      "stems": ["rajas", "rajo"],
+      "ask": ["restless", "workaholic", "ambition", "ambitious"]
+    },
+    {
+      "id": "tamas",
+      "sanskrit": "Tamas",
+      "label": "Inertia",
+      "group": "nature",
+      "gloss": "The strand that is dark and binds by neglect.",
+      "forms": ["tamas", "tamasa", "tamasic", "tamasik*", "mode of ignorance", "inertia", "sloth", "indolence", "laziness", "lazy", "negligence", "heedless*", "dullness"],
+      "stems": ["tamas", "tamo", "tamah", "pramad", "alasy", "nidra"],
+      "ask": ["dull", "unmotivated", "procrastinat*", "motivation", "lethargic"]
+    },
+    {
+      "id": "creation",
+      "sanskrit": "Sṛṣṭi",
+      "label": "Creation",
+      "group": "nature",
+      "gloss": "Worlds rise and fall in the day and night of Brahma.",
+      "forms": ["srsti", "pralaya", "kalpa", "creation", "created", "dissolution", "cosmic manifestation", "universe", "day of brahma", "annihilation"],
+      "stems": ["srj", "visrj", "pralay", "kalpaksay", "prabhav"],
+      "ask": ["big bang", "origin of the universe"]
+    },
+    {
+      "id": "time",
+      "sanskrit": "Kāla",
+      "label": "Time",
+      "group": "nature",
+      "gloss": "Krishna's name for himself as the destroyer.",
+      "forms": ["kala", "time i am", "eternal time", "force of time", "time eternal", "destroyer of the world*"],
+      "stems": ["kala", "kalo"],
+      "ask": ["ageing", "aging"]
+    },
+    {
+      "id": "caste",
+      "sanskrit": "Varṇa",
+      "label": "The four orders",
+      "group": "nature",
+      "gloss": "Social orders, described by quality and work.",
+      "forms": ["varna", "varnas", "caste*", "brahmana*", "brahmin*", "ksatriya*", "kshatriya*", "vaisya*", "sudra*", "four orders", "social order*"],
+      "stems": ["varn", "ksatr", "vaisy", "sudr"],
+      "ask": ["class", "social status"]
+    },
+    {
+      "id": "vedas",
+      "sanskrit": "Veda",
+      "label": "The Vedas",
+      "group": "nature",
+      "gloss": "Scripture, and what lies past it.",
+      "forms": ["veda", "vedas", "vedic", "vedanta", "sruti", "smrti", "scripture*", "scriptural", "sastra*", "upanishad*", "upanisad*"],
+      "stems": ["veda", "chand", "sastr", "srut"],
+      "ask": ["holy book*", "rituals", "ritual"]
+    },
+    {
+      "id": "om",
+      "sanskrit": "Oṃ",
+      "label": "The syllable Om",
+      "group": "nature",
+      "gloss": "The one-syllable sound of the Absolute.",
+      "forms": ["om", "omkara", "aum", "pranava", "om tat sat", "sacred syllable"],
+      "stems": ["om", "onkar", "pranav"],
+      "ask": ["chant*", "mantra*"]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ Streaming chat endpoint for the Gita RAG (Server-Sent Events).
 
 The response is an SSE stream of newline-delimited events:
 
-    event: sources   data: [{id, chapter, verse, commentator, distance, text}, ...]
+    event: sources   data: [{id, chapter, verse, commentator, distance, text, via}, ...]
     event: token     data: {"text": "..."}
     event: error     data: {"message": "..."}
     event: done      data: {}
@@ -21,10 +21,12 @@ instead of a terminal loop.
 import asyncio
 import json
 import math
+import os
 from collections.abc import Iterator, Sequence
 from typing import Any, Literal
 
 import embeddings as rag
+import graph_retrieval
 import retrieval
 from dashes import strip_dashes_stream
 from fastapi import APIRouter
@@ -32,6 +34,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+
+# The served retriever: hybrid plus the graph leg. GRAPH_RETRIEVAL=0 switches the graph
+# off without a redeploy of the code.
+SERVED_METHOD = "hybrid" if os.getenv("GRAPH_RETRIEVAL", "1") == "0" else "graph"
+LINKED_VERSES = 6  # sources for "what is 18.66 linked to?": the verse and five others
 
 
 class Message(BaseModel):
@@ -59,6 +66,15 @@ def select_commentator_views(hits: list[dict], commentator_count: int) -> list[d
     return selected
 
 
+def select_linked_verses(hits: list[dict], limit: int = LINKED_VERSES) -> list[dict]:
+    """One hit per verse. For a question about links the verses are the answer, so the
+    one-hit-per-commentator rule above would throw most of it away."""
+    by_verse: dict[str, dict] = {}
+    for hit in hits:
+        by_verse.setdefault(hit["meta"]["_id"], hit)
+    return list(by_verse.values())[:limit]
+
+
 def retrieve_hits(
     collection,
     query: str,
@@ -66,7 +82,7 @@ def retrieve_hits(
     history: Sequence[Message],
     commentator_count: int | None = None,
 ) -> list[dict]:
-    """Hybrid retrieval for one turn, with conversation history folded in.
+    """Hybrid + graph retrieval for one turn, with conversation history folded in.
 
     Mirrors the REPL: `conversational_query` decides whether history belongs in the
     embedded text, and `filter_context` supplies only prior USER turns for verse
@@ -75,19 +91,22 @@ def retrieve_hits(
     pool_size = max(top_k, commentator_count * 8, 20) if commentator_count else top_k
     turns = [{"role": message.role, "content": message.content} for message in history]
 
-    # method="hybrid" explicitly, matching scripts/parajnana.py: a stray
-    # RETRIEVAL_METHOD in the deployment environment must not be able to downgrade
-    # the served retriever to dense, or select the still-stubbed graph backend.
+    # The method is explicit: a stray RETRIEVAL_METHOD in the deployment environment must
+    # not be able to downgrade the served retriever to dense.
     retrieval_query = retrieval.conversational_query(turns, query)
     hits = retrieval.retrieve(
         collection,
         retrieval_query,
         pool_size,
-        method="hybrid",
+        method=SERVED_METHOD,
         question=query,
         context=retrieval.filter_context(turns),
     )
-    return select_commentator_views(hits, commentator_count) if commentator_count else hits
+    if not commentator_count:
+        return hits
+    if hits and SERVED_METHOD == "graph" and graph_retrieval.is_link_question(query, hits[0]["filters"]):
+        return select_linked_verses(hits)
+    return select_commentator_views(hits, commentator_count)
 
 
 def clean_distance(value: Any) -> float | None:
@@ -107,6 +126,8 @@ def serialise_sources(hits: list[dict]) -> list[dict]:
             "commentator": hit["meta"].get("commentator"),
             "distance": clean_distance(hit.get("distance")),
             "text": hit["text"],
+            # Why the graph leg brought it: a topic, or a cross-reference. None otherwise.
+            "via": hit.get("via"),
         }
         for hit in hits
     ]

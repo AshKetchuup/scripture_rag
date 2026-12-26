@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import type { Source } from "@/lib/api";
 import { COMMENTATOR_NAMES } from "@/lib/citations";
+import { placeHref } from "@/lib/graph";
 import { splitPassage } from "@/lib/passage";
 
 /** Set when a citation in the answer is activated: open that card, focus it, scroll to it. */
@@ -26,6 +27,25 @@ function label(source: Source): string {
 function commentatorName(source: Source): string {
   if (!source.commentator) return "Unattributed";
   return COMMENTATOR_NAMES[source.commentator] ?? source.commentator;
+}
+
+/** Why the graph brought this source, as a link to that place in the graph. */
+function Via({ via }: { via: Source["via"] }) {
+  if (!via) return null;
+  const verse = via.kind === "link" ? via.verse.replace(/^BG/, "") : "";
+  const href = via.kind === "topic" ? placeHref({ topic: via.id }) : placeHref({ view: "verses", verse });
+  const names = via.kind === "link" ? via.by.map((key) => COMMENTATOR_NAMES[key] ?? key).join(" and ") : "";
+  return (
+    // A new tab, because leaving the page would lose the conversation.
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="mx-4 mb-3 inline-block text-sm text-gold-ink underline decoration-gold-soft underline-offset-4 hover:decoration-gold"
+    >
+      {via.kind === "topic" ? `Found through the topic ${via.label}` : `Linked with ${verse} by ${names}`}
+    </a>
+  );
 }
 
 export default function Sources({ sources, open, onToggle, reveal }: Props) {
@@ -91,6 +111,7 @@ export default function Sources({ sources, open, onToggle, reveal }: Props) {
                   {commentary}
                 </p>
               </div>
+              <Via via={source.via} />
             </li>
           );
         })}
